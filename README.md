@@ -1,5 +1,9 @@
 # Resume Studio
 
+*Build for the THE DEBUGGING SOCIETY recruitment task.*
+
+## Overview
+
 Resume Studio is a high-performance web application designed for crafting premium, ATS-optimized, and professionally styled resumes. It provides a real-time side-by-side editor, modular layout controls, custom color selectors, font configurations, and a robust offline-first architecture with seamless cloud synchronization.
 
 ## Features
