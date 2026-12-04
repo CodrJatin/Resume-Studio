@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan } from "lucide-react";
+import { Download, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan, Shrink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -130,6 +130,16 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
           <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground" aria-live="polite">
             <span className={cn("size-1.5 rounded-full", pages > 1 ? "bg-amber-500" : "bg-emerald-500")} />
             {pages > 1 ? `${pageLabel} · runs onto ${pages} pages` : `${pageLabel} · fits on 1 page`}
+            {pages === 2 && (
+              <button
+                type="button"
+                onClick={ws.fitToPage}
+                disabled={ws.isFitting}
+                className="ml-0.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-foreground underline-offset-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60"
+              >
+                <Shrink className="size-3" /> {ws.isFitting ? "Fitting…" : "Fit to 1 page"}
+              </button>
+            )}
           </span>
         </div>
 

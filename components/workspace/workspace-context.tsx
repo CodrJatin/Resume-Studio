@@ -63,6 +63,9 @@ interface WorkspaceContextType {
 
   isDownloading: boolean;
   downloadPdf: () => Promise<void>;
+  /** Tighten spacing (then line height, margins, text size) just enough to fit one page. */
+  fitToPage: () => Promise<void>;
+  isFitting: boolean;
   printResume: () => void;
 }
 
@@ -72,7 +75,7 @@ export const ZOOM_MIN = 0.4;
 export const ZOOM_MAX = 2;
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const { activeResume } = useResumeStore();
+  const { activeResume, updateActiveResume } = useResumeStore();
 
   const [tab, setTab] = useState<EditorTab>("content");
   const [mobileView, setMobileView] = useState<MobileView>("edit");
@@ -87,6 +90,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isFitting, setIsFitting] = useState(false);
 
   const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
   const setZoom = useCallback((z: number) => {
@@ -128,6 +132,31 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     }
   }, [activeResume, isDownloading]);
 
+  const fitToPage = useCallback(async () => {
+    if (!activeResume || isFitting) return;
+    setIsFitting(true);
+    try {
+      const { fitToOnePage } = await import("@/components/preview/fit-to-page");
+      const fitted = await fitToOnePage(activeResume);
+      if (!fitted) {
+        toast.error("Too much content for one page", { description: "Hide a few entries or shorten some bullets, then try again." });
+      } else if (fitted === activeResume) {
+        toast.success("Already fits on one page");
+      } else {
+        updateActiveResume(fitted);
+        const changed = [
+          fitted.spacing !== activeResume.spacing && "spacing",
+          fitted.lineHeight !== activeResume.lineHeight && "line height",
+          fitted.margin !== activeResume.margin && "margins",
+          fitted.fontSize !== activeResume.fontSize && "text size",
+        ].filter(Boolean);
+        toast.success("Fitted to one page", { description: `Adjusted ${changed.join(", ")}. Ctrl Z to undo.` });
+      }
+    } finally {
+      setIsFitting(false);
+    }
+  }, [activeResume, isFitting, updateActiveResume]);
+
   const printResume = useCallback(() => {
     setLit(null);
     // Let the highlight clear before the print snapshot.
@@ -163,9 +192,11 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       closeConfirm: () => setConfirm(null),
       isDownloading,
       downloadPdf,
+      fitToPage,
+      isFitting,
       printResume,
     }),
-    [tab, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, confirm, isDownloading, downloadPdf, printResume]
+    [tab, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, confirm, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

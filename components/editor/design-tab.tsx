@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlignCenter, AlignLeft, AlignRight, Check, Pipette } from "lucide-react";
+import { AlignCenter, AlignLeft, AlignRight, Check, Pipette, Shrink } from "lucide-react";
+
+import { Button } from "@/components/ui/button";
+import { useWorkspace } from "@/components/workspace/workspace-context";
 
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
@@ -74,6 +77,7 @@ function SliderRow({
 
 export function DesignTab({ resume, onChange }: { resume: ResumeData; onChange: (updated: ResumeData) => void }) {
   const set = <K extends keyof ResumeData>(key: K, value: ResumeData[K]) => onChange({ ...resume, [key]: value });
+  const ws = useWorkspace();
   const [hex, setHex] = useState(resume.themeColor);
   // eslint-disable-next-line react-hooks/set-state-in-effect -- keep the draft field in step with outside changes
   useEffect(() => setHex(resume.themeColor), [resume.themeColor]);
@@ -194,7 +198,15 @@ export function DesignTab({ resume, onChange }: { resume: ResumeData; onChange: 
         </div>
       </Block>
 
-      <Block title="Layout" hint="Page format and how much air sits around your content.">
+      <Block
+        title="Layout"
+        hint="Page format and how much air sits around your content."
+        action={
+          <Button variant="outline" size="sm" onClick={ws.fitToPage} disabled={ws.isFitting} className="shrink-0">
+            <Shrink /> {ws.isFitting ? "Fitting…" : "Fit to 1 page"}
+          </Button>
+        }
+      >
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span className="text-[13px] font-medium">Paper</span>

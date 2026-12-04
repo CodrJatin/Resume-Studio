@@ -262,7 +262,7 @@ export function Contacts({
         <Box key={c.field} hl={{ field: c.field }} style={{ flexDirection: "row", alignItems: "center", gap: 3.5 }}>
           {separator && i > 0 ? <Text style={{ fontSize: fs, color: iconColor ?? color, lineHeight: t.lh, marginRight: 1.5 }}>{separator}</Text> : null}
           {icons ? <Icon name={c.kind} size={fs * 0.95} color={iconColor ?? color} /> : null}
-          <Text style={{ fontSize: fs, color, lineHeight: t.lh }}>
+          <Text style={{ fontSize: fs, color, lineHeight: t.lh, flexShrink: 1 }}>
             <Link href={c.href} style={{ color }}>
               {c.text}
             </Link>

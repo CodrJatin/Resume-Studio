@@ -18,6 +18,7 @@ import {
   Plus,
   Printer,
   Scan,
+  Shrink,
   Sun,
   TextCursorInput,
   UserRound,
@@ -126,6 +127,9 @@ export function CommandMenu() {
                 </CommandItem>
                 <CommandItem onSelect={run(() => ws.setTab("design"))}>
                   <Palette /> Go to Design
+                </CommandItem>
+                <CommandItem onSelect={run(ws.fitToPage)}>
+                  <Shrink /> Fit content to one page
                 </CommandItem>
                 <CommandItem onSelect={run(ws.requestFit)}>
                   <Scan /> Fit page to width
