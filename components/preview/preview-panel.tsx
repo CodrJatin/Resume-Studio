@@ -52,7 +52,8 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
   const [contentH, setContentH] = useState(PAGE_H);
 
   const pages = Math.max(1, Math.ceil(contentH / PAGE_H - 0.005));
-  const { zoom, setZoom } = ws;
+  const { zoom, setZoom, setPageCount } = ws;
+  useEffect(() => setPageCount(pages), [pages, setPageCount]);
 
   // Track the real height of the rendered resume to report page overflow.
   useLayoutEffect(() => {

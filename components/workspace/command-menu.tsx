@@ -11,6 +11,7 @@ import {
   HardDriveDownload,
   LayoutList,
   LayoutTemplate,
+  ListChecks,
   Monitor,
   Moon,
   Palette,
@@ -127,6 +128,9 @@ export function CommandMenu() {
                 </CommandItem>
                 <CommandItem onSelect={run(() => ws.setTab("design"))}>
                   <Palette /> Go to Design
+                </CommandItem>
+                <CommandItem onSelect={run(() => ws.setTab("review"))} keywords={["check", "score", "ats", "job", "keywords", "tailor"]}>
+                  <ListChecks /> Review resume and match a job
                 </CommandItem>
                 <CommandItem onSelect={run(ws.fitToPage)}>
                   <Shrink /> Fit content to one page

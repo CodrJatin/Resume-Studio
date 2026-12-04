@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy, Ellipsis, FileJson, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
+import { useDeferredValue, useMemo } from "react";
+import { Copy, Ellipsis, FileJson, ListChecks, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,8 @@ import { ResumeData } from "@/lib/types";
 import { ContentTab } from "./content-tab";
 import { DesignTab } from "./design-tab";
 import { HistoryControls } from "./history-controls";
+import { ReviewTab } from "./review-tab";
+import { reviewResume } from "@/lib/resume/review";
 
 export function EditorPanel({ resume }: { resume: ResumeData }) {
   const store = useResumeStore();
@@ -29,6 +32,12 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
   const onChange = store.updateActiveResume;
   const visible = resume.sections.filter((s) => s.enabled).length;
   const templateName = templateDef(resume.template).name;
+  const deferred = useDeferredValue(resume);
+  const { pageCount } = ws;
+  const toFix = useMemo(() => {
+    const { counts } = reviewResume(deferred, pageCount);
+    return counts.fix + counts.improve;
+  }, [deferred, pageCount]);
 
   const focusTitle = () => {
     const el = document.getElementById("doc-title") as HTMLInputElement | null;
@@ -113,6 +122,14 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
             <TabsTrigger value="design" className="px-1.5 after:bg-foreground">
               <Palette /> Design
             </TabsTrigger>
+            <TabsTrigger value="review" className="px-1.5 after:bg-foreground">
+              <ListChecks /> Review
+              {toFix > 0 && (
+                <span className="ml-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-muted px-1 text-[10px] font-semibold tabular-nums text-muted-foreground" aria-label={`${toFix} suggestions`}>
+                  {toFix}
+                </span>
+              )}
+            </TabsTrigger>
           </TabsList>
         </div>
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
@@ -121,6 +138,9 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
           </TabsContent>
           <TabsContent value="design" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
             <DesignTab resume={resume} onChange={onChange} />
+          </TabsContent>
+          <TabsContent value="review" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
+            <ReviewTab resume={resume} onChange={onChange} />
           </TabsContent>
         </div>
       </Tabs>

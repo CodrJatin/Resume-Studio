@@ -5,8 +5,9 @@ import { toast } from "sonner";
 
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 
-export type EditorTab = "content" | "design";
+export type EditorTab = "content" | "design" | "review";
 export type MobileView = "edit" | "preview";
+export type ReviewView = "checks" | "job";
 
 export interface ConfirmOptions {
   title: string;
@@ -26,6 +27,9 @@ export interface JumpRequest {
 interface WorkspaceContextType {
   tab: EditorTab;
   setTab: (tab: EditorTab) => void;
+  /** Which half of the Review tab is showing; kept while you hop over to fix things. */
+  reviewView: ReviewView;
+  setReviewView: (view: ReviewView) => void;
   mobileView: MobileView;
   setMobileView: (view: MobileView) => void;
 
@@ -61,6 +65,10 @@ interface WorkspaceContextType {
   askConfirm: (options: ConfirmOptions) => void;
   closeConfirm: () => void;
 
+  /** Pages the preview currently runs to (measured there, read by the review). */
+  pageCount: number;
+  setPageCount: (n: number) => void;
+
   isDownloading: boolean;
   downloadPdf: () => Promise<void>;
   /** Tighten spacing (then line height, margins, text size) just enough to fit one page. */
@@ -78,6 +86,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const { activeResume, updateActiveResume } = useResumeStore();
 
   const [tab, setTab] = useState<EditorTab>("content");
+  const [reviewView, setReviewView] = useState<ReviewView>("checks");
   const [mobileView, setMobileView] = useState<MobileView>("edit");
   const [zoom, setZoomState] = useState(1);
   const [fitNonce, setFitNonce] = useState(1);
@@ -91,6 +100,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isFitting, setIsFitting] = useState(false);
+  const [pageCount, setPageCount] = useState(1);
 
   const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
   const setZoom = useCallback((z: number) => {
@@ -167,6 +177,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     () => ({
       tab,
       setTab,
+      reviewView,
+      setReviewView,
       mobileView,
       setMobileView,
       zoom,
@@ -190,13 +202,15 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       confirm,
       askConfirm: setConfirm,
       closeConfirm: () => setConfirm(null),
+      pageCount,
+      setPageCount,
       isDownloading,
       downloadPdf,
       fitToPage,
       isFitting,
       printResume,
     }),
-    [tab, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, confirm, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
+    [tab, reviewView, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

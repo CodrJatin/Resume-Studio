@@ -13,7 +13,7 @@ export const MOCK_PROFILE: UserProfile = {
   website: "",
   links: [],
   summary:
-    "Final-year Computer Science student with hands-on experience building full-stack web applications. Proficient in **React**, **Node.js** and **Python**. I like solving real problems with clean, scalable code.",
+    "Final-year Computer Science student with hands-on experience building full-stack web applications. Proficient in **React**, **Node.js** and **Python**. Enjoys solving real problems with clean, scalable code.",
 };
 
 export const MOCK_RESUME: ResumeData = {
@@ -40,7 +40,7 @@ export const MOCK_RESUME: ResumeData = {
           endDate: "Present",
           location: "San Francisco, CA",
           description:
-            "Built a real-time analytics dashboard in React and D3.js used by **5,000+ daily users**\nCut average API response time by **35%** with Redis caching on the busiest endpoints\nWorked in a 6-person agile team across two-week sprints",
+            "Built a real-time analytics dashboard in React and D3.js used by **5,000+ daily users**\nCut average API response time by **35%** with Redis caching on the busiest endpoints\nShipped 12 features with a 6-person agile team across two-week sprints",
         },
         {
           id: "exp-2",
