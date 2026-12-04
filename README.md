@@ -6,21 +6,41 @@ Resume Studio is a high-performance web application designed for crafting premiu
 
 ## Features
 
-* Live preview: edit on the left, see the A4 page update on the right. Hover a section to light it up on the page; click a block on the page to jump to its fields.
-* Sidebar workspace: every saved resume, your default profile, and backup export/import in one collapsible sidebar (Ctrl B).
-* Command menu (Ctrl K): jump to any resume, switch template, download, print, change theme.
-* Six templates: Classic, Modern, Minimal, Professional, Creative and Compact, picked from visual thumbnails in the Design tab.
-* Design controls: accent colour (presets or any hex), typeface, text size and header alignment.
-* Preview tools: zoom, fit to width, page-overflow warning, reset, print and PDF download.
-* Local storage: resumes and your profile are saved in the browser. Export a JSON backup to move them or keep them safe. No sign-in needed.
-* Portable documents: export resumes to A4 PDF files using React PDF components that match the preview layout.
+### Editing
+* Live preview: edit on the left, see the page update on the right. Hover a field to light it up on the page; click anything on the page to jump to it.
+* Sections for experience, education, projects, skills, certifications, languages, awards, publications, volunteering, interests and references, plus your own.
+* Drag to reorder sections and entries. Hide a single entry without deleting it, or duplicate one as a starting point.
+* Light formatting in bullets: `**bold**`, `*italic*` and `[links](https://…)`, with a small toolbar and Ctrl B / I / K.
+* Header with headline, photo (for templates that show one) and any number of extra profile links.
+* Undo and redo (Ctrl Z, Ctrl Shift Z) and named versions you can go back to (Ctrl S).
+
+### Design
+* Eight templates: Classic, Modern, Minimal, Professional, Creative, Compact, Executive and Timeline, picked from live previews of your own content.
+* Seven embedded typefaces, text size, line height, spacing and margins, A4 or US Letter, any accent colour.
+* Fit to 1 page: when content spills over, one click finds the smallest change in spacing, line height, margins or size that brings it back.
+
+### Review
+* Checks: a score and a short list of fixes, such as missing contacts, weak openers ("Responsible for…"), bullets without numbers, long bullets, mixed date formats and page count. Each one takes you to the field, or fixes it in one click.
+* Job match: paste a job posting to see which of its key terms your resume covers. Add missing ones to Skills in a click, and save a tailored copy for that role. Runs entirely in the browser.
+
+### Sharing and files
+* PDF download and print, rendered from the same templates as the preview, with the fonts embedded.
+* Share link: the resume is compressed into the link itself (after the `#`), so nothing is uploaded. Recipients get a read-only page with PDF download and "Save a copy". Photos, hidden entries and job notes are left out.
+* Export as Markdown, plain text, [JSON Resume](https://jsonresume.org/schema) or a Resume Studio file; copy as plain text for application forms.
+* Import a backup, a single resume or a JSON Resume file.
+* Everything is stored in your browser. No account, no server, no tracking.
+
+### Workspace
+* Sidebar with every resume and a default profile to start new ones from (Ctrl B).
+* Command menu (Ctrl K) for resumes and every action.
+* Light, dark and system themes. Works on phones with an edit/preview switch.
 
 ## Tech Stack
 
 * Core Framework: Next.js 16 (App Router, Turbopack)
 * Language: TypeScript
 * Persistence: Browser localStorage
-* PDF Generation: @react-pdf/renderer
+* PDF Generation: @react-pdf/renderer, sharing one set of templates with the HTML preview
 * Styling: Tailwind CSS v4 with shadcn/ui (Radix) components
 * Icons: Lucide React
 * State Management: React Context with custom hooks
@@ -29,20 +49,24 @@ Resume Studio is a high-performance web application designed for crafting premiu
 
 ```
 resume-studio/
-├── app/                  # Next.js App Router (single workspace route)
-│   ├── globals.css       # Theme tokens, print styles
+├── app/
 │   ├── layout.tsx        # Root layout: fonts, theme, store, toasts
-│   └── page.tsx          # Renders the workspace
+│   ├── page.tsx          # The workspace
+│   └── view/page.tsx     # Read-only viewer for share links
 ├── components/
-│   ├── workspace/        # App shell: sidebar, command menu, profile sheet, dialogs, shared UI state
-│   ├── editor/           # Editor panel: Content and Design tabs, section cards, fields
-│   ├── preview/          # Preview panel: header, zoom, A4 canvas
-│   ├── resume-templates/ # The six resume layouts
-│   ├── pdf/              # PDF documents matching the layouts
+│   ├── workspace/        # App shell: sidebar, command menu, dialogs, shared UI state
+│   ├── editor/           # Content, Design and Review tabs, section cards, fields
+│   ├── preview/          # Preview panel, zoom, page breaks, fit to one page
+│   ├── resume/           # The templates, drawn by both the HTML preview and the PDF
+│   ├── share/            # Shared-resume viewer
 │   └── ui/               # shadcn/ui components
 ├── hooks/                # Shared React hooks
-├── lib/                  # Store (localStorage), types, constants, accent and backup helpers
-└── public/               # Static assets
+├── lib/
+│   ├── resume/           # Design tokens, sections, view helpers, checks, keyword match,
+│   │                     # JSON Resume, text export, share-link encoding
+│   └── hooks/            # Resume store: localStorage, undo/redo, versions
+├── public/fonts/         # Embedded typefaces (SIL Open Font License)
+└── scripts/              # Font conversion helper
 ```
 
 ## Setup Guide
