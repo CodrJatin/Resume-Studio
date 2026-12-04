@@ -1,14 +1,13 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { pdf } from "@react-pdf/renderer";
 import { toast } from "sonner";
 
-import { ResumePDF } from "@/components/pdf/resume-pdf";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 
-export type EditorTab = "content" | "design";
+export type EditorTab = "content" | "templates" | "design" | "review";
 export type MobileView = "edit" | "preview";
+export type ReviewView = "checks" | "job";
 
 export interface ConfirmOptions {
   title: string;
@@ -28,6 +27,9 @@ export interface JumpRequest {
 interface WorkspaceContextType {
   tab: EditorTab;
   setTab: (tab: EditorTab) => void;
+  /** Which half of the Review tab is showing; kept while you hop over to fix things. */
+  reviewView: ReviewView;
+  setReviewView: (view: ReviewView) => void;
   mobileView: MobileView;
   setMobileView: (view: MobileView) => void;
 
@@ -56,13 +58,24 @@ interface WorkspaceContextType {
   setProfileOpen: (open: boolean) => void;
   addSectionOpen: boolean;
   setAddSectionOpen: (open: boolean) => void;
+  historyOpen: boolean;
+  setHistoryOpen: (open: boolean) => void;
+  shareOpen: boolean;
+  setShareOpen: (open: boolean) => void;
 
   confirm: ConfirmOptions | null;
   askConfirm: (options: ConfirmOptions) => void;
   closeConfirm: () => void;
 
+  /** Pages the preview currently runs to (measured there, read by the review). */
+  pageCount: number;
+  setPageCount: (n: number) => void;
+
   isDownloading: boolean;
   downloadPdf: () => Promise<void>;
+  /** Tighten spacing (then line height, margins, text size) just enough to fit one page. */
+  fitToPage: () => Promise<void>;
+  isFitting: boolean;
   printResume: () => void;
 }
 
@@ -72,9 +85,10 @@ export const ZOOM_MIN = 0.4;
 export const ZOOM_MAX = 2;
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const { activeResume } = useResumeStore();
+  const { activeResume, updateActiveResume } = useResumeStore();
 
   const [tab, setTab] = useState<EditorTab>("content");
+  const [reviewView, setReviewView] = useState<ReviewView>("checks");
   const [mobileView, setMobileView] = useState<MobileView>("edit");
   const [zoom, setZoomState] = useState(1);
   const [fitNonce, setFitNonce] = useState(1);
@@ -84,8 +98,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [addSectionOpen, setAddSectionOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isFitting, setIsFitting] = useState(false);
+  const [pageCount, setPageCount] = useState(1);
 
   const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
   const setZoom = useCallback((z: number) => {
@@ -109,20 +127,48 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     try {
       setIsDownloading(true);
       toast.loading("Generating PDF…", { id: "pdf-gen" });
-      const blob = await pdf(<ResumePDF data={activeResume} />).toBlob();
+      // The PDF engine is large: load it only when someone downloads.
+      const { renderPdf } = await import("@/components/resume/pdf-document");
+      const blob = await renderPdf(activeResume);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `${activeResume.title.replace(/[^a-z0-9]+/gi, "_") || "resume"}.pdf`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success("PDF downloaded", { id: "pdf-gen" });
-    } catch {
+    } catch (e) {
+      console.error(e);
       toast.error("PDF generation failed. Try again.", { id: "pdf-gen" });
     } finally {
       setIsDownloading(false);
     }
   }, [activeResume, isDownloading]);
+
+  const fitToPage = useCallback(async () => {
+    if (!activeResume || isFitting) return;
+    setIsFitting(true);
+    try {
+      const { fitToOnePage } = await import("@/components/preview/fit-to-page");
+      const fitted = await fitToOnePage(activeResume);
+      if (!fitted) {
+        toast.error("Too much content for one page", { description: "Hide a few entries or shorten some bullets, then try again." });
+      } else if (fitted === activeResume) {
+        toast.success("Already fits on one page");
+      } else {
+        updateActiveResume(fitted);
+        const changed = [
+          fitted.spacing !== activeResume.spacing && "spacing",
+          fitted.lineHeight !== activeResume.lineHeight && "line height",
+          fitted.margin !== activeResume.margin && "margins",
+          fitted.fontSize !== activeResume.fontSize && "text size",
+        ].filter(Boolean);
+        toast.success("Fitted to one page", { description: `Adjusted ${changed.join(", ")}. Ctrl Z to undo.` });
+      }
+    } finally {
+      setIsFitting(false);
+    }
+  }, [activeResume, isFitting, updateActiveResume]);
 
   const printResume = useCallback(() => {
     setLit(null);
@@ -134,6 +180,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     () => ({
       tab,
       setTab,
+      reviewView,
+      setReviewView,
       mobileView,
       setMobileView,
       zoom,
@@ -152,14 +200,22 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setProfileOpen,
       addSectionOpen,
       setAddSectionOpen,
+      historyOpen,
+      setHistoryOpen,
+      shareOpen,
+      setShareOpen,
       confirm,
       askConfirm: setConfirm,
       closeConfirm: () => setConfirm(null),
+      pageCount,
+      setPageCount,
       isDownloading,
       downloadPdf,
+      fitToPage,
+      isFitting,
       printResume,
     }),
-    [tab, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, confirm, isDownloading, downloadPdf, printResume]
+    [tab, reviewView, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, shareOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

@@ -1,0 +1,4 @@
+Fonts in this folder come from the Fontsource project (https://fontsource.org)
+and are licensed under the SIL Open Font License 1.1:
+Inter, Source Sans 3, Lato, Source Serif 4, Merriweather, EB Garamond, IBM Plex Mono.
+https://openfontlicense.org

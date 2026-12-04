@@ -2,20 +2,20 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan } from "lucide-react";
+import { Download, Link2, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan, Shrink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ResumePreview } from "@/components/resume-templates/templates";
+import { ResumeHtml } from "@/components/resume/resume-html";
 import { useWorkspace, ZOOM_MAX, ZOOM_MIN } from "@/components/workspace/workspace-context";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { ResumeData } from "@/lib/types";
+import { pagePx } from "@/lib/resume/design";
 import { cn } from "@/lib/utils";
 
-const PAGE_W = 794; // A4 at 96dpi
-const PAGE_H = 1123;
 const STAGE_PAD = 32;
+
+/** Page size in CSS pixels. */
 
 const HL_SELECTOR = "[data-item], [data-field], [data-sec]";
 /** The highlight key of a marked page element (matches data-hl in the editor). */
@@ -43,10 +43,12 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
   const { resetResume, mounted } = useResumeStore();
   const matRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const { w: PAGE_W, h: PAGE_H, label: pageLabel, css: pageCss } = pagePx(resume);
   const [contentH, setContentH] = useState(PAGE_H);
 
   const pages = Math.max(1, Math.ceil(contentH / PAGE_H - 0.005));
-  const { zoom, setZoom } = ws;
+  const { zoom, setZoom, setPageCount } = ws;
+  useEffect(() => setPageCount(pages), [pages, setPageCount]);
 
   // Track the real height of the rendered resume to report page overflow.
   useLayoutEffect(() => {
@@ -55,14 +57,14 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
     const ro = new ResizeObserver(() => setContentH(Math.max(PAGE_H, el.scrollHeight)));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [PAGE_H]);
 
   const { applyFitZoom, autoFit, requestFit } = ws;
   const fitNow = useCallback(() => {
     const mat = matRef.current;
     if (!mat || mat.clientWidth === 0) return;
     applyFitZoom(Math.min(1.25, (mat.clientWidth - STAGE_PAD * 2) / PAGE_W));
-  }, [applyFitZoom]);
+  }, [applyFitZoom, PAGE_W]);
 
   // Fit on request, and keep fitting as the panel resizes until the user zooms by hand.
   useEffect(() => {
@@ -123,23 +125,33 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
           <span className="text-[15px] leading-tight font-semibold tracking-tight">Preview</span>
           <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground" aria-live="polite">
             <span className={cn("size-1.5 rounded-full", pages > 1 ? "bg-amber-500" : "bg-emerald-500")} />
-            {pages > 1 ? `A4 · runs onto ${pages} pages` : "A4 · fits on 1 page"}
+            {pages > 1 ? `${pageLabel} · runs onto ${pages} pages` : `${pageLabel} · fits on 1 page`}
+            {pages === 2 && (
+              <button
+                type="button"
+                onClick={ws.fitToPage}
+                disabled={ws.isFitting}
+                className="ml-0.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-foreground underline-offset-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60"
+              >
+                <Shrink className="size-3" /> {ws.isFitting ? "Fitting…" : "Fit to 1 page"}
+              </button>
+            )}
           </span>
         </div>
 
-        <div className="flex h-8 items-center overflow-hidden rounded-lg border bg-background dark:border-input dark:bg-input/30">
-          <Button variant="ghost" size="icon" className="rounded-none" onClick={() => setZoom(zoom - 0.1)} disabled={zoom <= ZOOM_MIN} aria-label="Zoom out">
+        <div className="flex h-8 items-stretch overflow-hidden rounded-lg border bg-background dark:border-input dark:bg-input/30">
+          <Button variant="ghost" size="icon" className="h-auto! w-8 rounded-none active:translate-y-0!" onClick={() => setZoom(zoom - 0.1)} disabled={zoom <= ZOOM_MIN} aria-label="Zoom out">
             <Minus />
           </Button>
           <button
             type="button"
             onClick={() => setZoom(1)}
             title="Reset to 100%"
-            className="h-full min-w-14 border-x px-2 font-mono text-xs tabular-nums hover:bg-muted"
+            className="min-w-14 border-x px-2 font-mono text-xs tabular-nums outline-none hover:bg-muted focus-visible:bg-muted"
           >
             {Math.round(zoom * 100)}%
           </button>
-          <Button variant="ghost" size="icon" className="rounded-none" onClick={() => setZoom(zoom + 0.1)} disabled={zoom >= ZOOM_MAX} aria-label="Zoom in">
+          <Button variant="ghost" size="icon" className="h-auto! w-8 rounded-none active:translate-y-0!" onClick={() => setZoom(zoom + 0.1)} disabled={zoom >= ZOOM_MAX} aria-label="Zoom in">
             <Plus />
           </Button>
         </div>
@@ -147,13 +159,16 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
           <Scan />
         </IconAction>
 
-        <Separator orientation="vertical" className="mx-0.5 h-5! self-center" />
+        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
 
         <IconAction label="Reset content" onClick={confirmReset}>
           <RotateCcw />
         </IconAction>
         <IconAction label="Print" onClick={ws.printResume}>
           <Printer />
+        </IconAction>
+        <IconAction label="Share link" onClick={() => ws.setShareOpen(true)}>
+          <Link2 />
         </IconAction>
         <Button onClick={ws.downloadPdf} disabled={ws.isDownloading} className="gap-1.5">
           {ws.isDownloading ? <LoaderCircle className="animate-spin" /> : <Download />}
@@ -178,7 +193,7 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
                 } as React.CSSProperties
               }
             >
-              <ResumePreview data={resume} />
+              <ResumeHtml data={resume} />
             </div>
             {Array.from({ length: pages - 1 }).map((_, i) => (
               <div
@@ -200,7 +215,8 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
       {mounted &&
         createPortal(
           <div id="resume-print" className="paper" style={{ "--paper-accent": resume.themeColor } as React.CSSProperties}>
-            <ResumePreview data={resume} />
+            <style>{`@media print { @page { size: ${pageCss}; margin: 0; } }`}</style>
+            <ResumeHtml data={resume} />
           </div>,
           document.body
         )}

@@ -9,9 +9,11 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { useWorkspace } from "@/components/workspace/workspace-context";
-import { ResumeData, ResumeItem, ResumeSection } from "@/lib/types";
+import { useResumeStore } from "@/lib/hooks/use-resume-store";
+import { ResumeData, ResumeSection } from "@/lib/types";
 import { CardShell, SectionCard } from "./section-card";
-import { Field, FieldGrid } from "./fields";
+import { PersonalFields } from "./personal-fields";
+import { TEMPLATES, templateDef } from "@/lib/resume/design";
 
 interface ContentTabProps {
   resume: ResumeData;
@@ -20,6 +22,7 @@ interface ContentTabProps {
 
 export function ContentTab({ resume, onChange }: ContentTabProps) {
   const ws = useWorkspace();
+  const { undo } = useResumeStore();
   const [open, setOpen] = useState<Record<string, boolean>>({ personal: true });
 
   const sensors = useSensors(
@@ -55,41 +58,16 @@ export function ContentTab({ resume, onChange }: ContentTabProps) {
   };
 
   const info = resume.personalInfo;
-  const setInfo = (field: keyof ResumeData["personalInfo"], value: string) =>
-    onChange({ ...resume, personalInfo: { ...info, [field]: value } });
-
+  const tpl = templateDef(resume.template);
+  const photoNote = tpl.photo
+    ? `Optional. ${tpl.name} shows it in the header.`
+    : `${tpl.name} doesn’t show a photo. ${TEMPLATES.filter((t) => t.photo).map((t) => t.name).join(", ")} do.`;
   const setSections = (sections: ResumeSection[]) => onChange({ ...resume, sections });
-
-  const onMetaChange = (sectionId: string, field: "title" | "enabled", value: string | boolean) =>
-    setSections(resume.sections.map((s) => (s.id === sectionId ? { ...s, [field]: value } : s)));
-
-  const onItemChange = (sectionId: string, itemId: string, field: keyof ResumeItem, value: string) =>
-    setSections(
-      resume.sections.map((s) => {
-        if (s.id !== sectionId) return s;
-        // Skills sections may not have an item yet
-        if (!s.items.some((it) => it.id === itemId)) return { ...s, items: [{ id: itemId, title: s.title, [field]: value }] };
-        return { ...s, items: s.items.map((it) => (it.id === itemId ? { ...it, [field]: value } : it)) };
-      })
-    );
-
-  const onAddItem = (sectionId: string, type: ResumeSection["type"]) => {
-    const id = `item-${Date.now().toString(36)}`;
-    const item: ResumeItem = {
-      id,
-      title: "",
-      subtitle: "",
-      description: "",
-      ...(type === "experience" || type === "education" || type === "certifications" ? { startDate: "", endDate: "" } : {}),
-    };
-    setSections(resume.sections.map((s) => (s.id === sectionId ? { ...s, items: [...s.items, item] } : s)));
-    return id;
-  };
+  const setSection = (next: ResumeSection) => setSections(resume.sections.map((s) => (s.id === next.id ? next : s)));
 
   const onDeleteItem = (sectionId: string, itemId: string) => {
-    const before = resume;
     setSections(resume.sections.map((s) => (s.id === sectionId ? { ...s, items: s.items.filter((it) => it.id !== itemId) } : s)));
-    toast("Entry removed", { action: { label: "Undo", onClick: () => onChange(before) } });
+    toast("Entry removed", { action: { label: "Undo", onClick: undo } });
   };
 
   const onDeleteSection = (sectionId: string, title: string) =>
@@ -119,19 +97,11 @@ export function ContentTab({ resume, onChange }: ContentTabProps) {
         sectionId="personal"
         icon={IdCard}
         title="Personal details"
-        meta={[info.name, info.email].filter(Boolean).join(" · ") || "Name, contact and summary"}
+        meta={[info.name, info.headline || info.email].filter(Boolean).join(" · ") || "Name, contact and summary"}
         open={!!open.personal}
         onOpenChange={(v) => setOpen((p) => ({ ...p, personal: v }))}
       >
-        <FieldGrid>
-          <Field hl="field:name" label="Full name" value={info.name} onChange={(v) => setInfo("name", v)} />
-          <Field hl="field:email" label="Email" type="email" value={info.email} onChange={(v) => setInfo("email", v)} />
-          <Field hl="field:phone" label="Phone" value={info.phone} onChange={(v) => setInfo("phone", v)} />
-          <Field hl="field:location" label="Location" value={info.location} onChange={(v) => setInfo("location", v)} />
-          <Field hl="field:linkedin" label="LinkedIn" placeholder="linkedin.com/in/you" value={info.linkedin} onChange={(v) => setInfo("linkedin", v)} />
-          <Field hl="field:website" label="Website" placeholder="you.dev" value={info.website} onChange={(v) => setInfo("website", v)} />
-          <Field hl="field:summary" wide multiline label="Summary" rows={4} value={info.summary} onChange={(v) => setInfo("summary", v)} />
-        </FieldGrid>
+        <PersonalFields value={info} onChange={(patch) => onChange({ ...resume, personalInfo: { ...info, ...patch } })} photoNote={photoNote} photoMuted={!tpl.photo} />
       </CardShell>
 
       <DndContext
@@ -148,9 +118,7 @@ export function ContentTab({ resume, onChange }: ContentTabProps) {
                 section={section}
                 open={!!open[section.id]}
                 onOpenChange={(v) => setOpen((p) => ({ ...p, [section.id]: v }))}
-                onMetaChange={onMetaChange}
-                onItemChange={onItemChange}
-                onAddItem={onAddItem}
+                onChange={setSection}
                 onDeleteItem={onDeleteItem}
                 onDeleteSection={onDeleteSection}
               />

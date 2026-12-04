@@ -1,6 +1,8 @@
 "use client";
 
-import { Copy, Ellipsis, FileJson, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
+import { useDeferredValue, useMemo } from "react";
+import { ClipboardCopy, Copy, Download, LayoutTemplate, Ellipsis, FileDown, FileJson, FileText, Hash, Link2, ListChecks, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -10,24 +12,49 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useWorkspace, type EditorTab } from "@/components/workspace/workspace-context";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
-import { TEMPLATE_OPTIONS } from "@/lib/constants";
+import { templateDef } from "@/lib/resume/design";
 import { downloadJSON, slug } from "@/lib/backup";
 import { ResumeData } from "@/lib/types";
 import { ContentTab } from "./content-tab";
 import { DesignTab } from "./design-tab";
+import { TemplatesTab } from "./templates-tab";
+import { HistoryControls } from "./history-controls";
+import { ReviewTab } from "./review-tab";
+import { reviewResume } from "@/lib/resume/review";
+import { toJsonResume } from "@/lib/resume/json-resume";
+import { downloadText, resumeAsText } from "@/lib/resume/plain-text";
 
 export function EditorPanel({ resume }: { resume: ResumeData }) {
   const store = useResumeStore();
   const ws = useWorkspace();
-  const { state, isMobile } = useSidebar();
+  const { isMobile } = useSidebar();
 
   const onChange = store.updateActiveResume;
   const visible = resume.sections.filter((s) => s.enabled).length;
-  const templateName = TEMPLATE_OPTIONS.find((t) => t.value === resume.template)?.label.split(" ")[0] ?? resume.template;
+  const templateName = templateDef(resume.template).name;
+  const deferred = useDeferredValue(resume);
+  const { pageCount } = ws;
+  const toFix = useMemo(() => {
+    const { counts } = reviewResume(deferred, pageCount);
+    return counts.fix + counts.improve;
+  }, [deferred, pageCount]);
+
+  const name = slug(resume.title);
+  const copyText = async () => {
+    try {
+      await navigator.clipboard.writeText(resumeAsText(resume, "plain"));
+      toast.success("Copied as plain text", { description: "Ready to paste into an application form." });
+    } catch {
+      toast.error("Couldn’t reach the clipboard. Try Export → Plain text instead.");
+    }
+  };
 
   const focusTitle = () => {
     const el = document.getElementById("doc-title") as HTMLInputElement | null;
@@ -38,7 +65,7 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
-        {(isMobile || state === "collapsed") && <SidebarTrigger className="-ml-1 text-muted-foreground" />}
+        {isMobile && <SidebarTrigger className="-ml-1 text-muted-foreground" />}
         <div className="flex min-w-0 flex-1 flex-col">
           <input
             id="doc-title"
@@ -54,6 +81,7 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
             {templateName} template · {visible} section{visible === 1 ? "" : "s"} on page · edited {resume.updatedAt}
           </span>
         </div>
+        <HistoryControls />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Resume actions" className="text-muted-foreground">
@@ -67,9 +95,45 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
             <DropdownMenuItem onSelect={() => store.duplicateResume(resume.id)}>
               <Copy /> Duplicate
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => downloadJSON(slug(resume.title), resume)}>
-              <FileJson /> Export as JSON
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => ws.setShareOpen(true)}>
+              <Link2 /> Share link…
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={copyText}>
+              <ClipboardCopy /> Copy as plain text
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Download /> Export
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="w-56">
+                <DropdownMenuItem onSelect={ws.downloadPdf}>
+                  <FileDown /> PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => downloadText(`${name}.md`, resumeAsText(resume, "markdown"), "text/markdown")}>
+                  <Hash /> Markdown
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => downloadText(`${name}.txt`, resumeAsText(resume, "plain"))}>
+                  <FileText /> Plain text
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => downloadJSON(`${name}.resume`, toJsonResume(resume))}>
+                  <FileJson />
+                  <span className="flex flex-col">
+                    JSON Resume
+                    <span className="text-xs text-muted-foreground">For jsonresume.org tools</span>
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => downloadJSON(name, resume)}>
+                  <FileJson />
+                  <span className="flex flex-col">
+                    Resume Studio file
+                    <span className="text-xs text-muted-foreground">Design included, to import later</span>
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={() =>
                 ws.askConfirm({
@@ -108,8 +172,19 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
             <TabsTrigger value="content" className="px-1.5 after:bg-foreground">
               <TextCursorInput /> Content
             </TabsTrigger>
+            <TabsTrigger value="templates" className="px-1.5 after:bg-foreground">
+              <LayoutTemplate /> Templates
+            </TabsTrigger>
             <TabsTrigger value="design" className="px-1.5 after:bg-foreground">
               <Palette /> Design
+            </TabsTrigger>
+            <TabsTrigger value="review" className="px-1.5 after:bg-foreground">
+              <ListChecks /> Review
+              {toFix > 0 && (
+                <span className="ml-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-muted px-1 text-[10px] font-semibold tabular-nums text-muted-foreground" aria-label={`${toFix} suggestions`}>
+                  {toFix}
+                </span>
+              )}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -117,8 +192,14 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
           <TabsContent value="content" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
             <ContentTab resume={resume} onChange={onChange} />
           </TabsContent>
+          <TabsContent value="templates" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
+            <TemplatesTab resume={resume} onChange={onChange} />
+          </TabsContent>
           <TabsContent value="design" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
             <DesignTab resume={resume} onChange={onChange} />
+          </TabsContent>
+          <TabsContent value="review" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
+            <ReviewTab resume={resume} onChange={onChange} />
           </TabsContent>
         </div>
       </Tabs>

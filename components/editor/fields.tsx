@@ -19,11 +19,15 @@ interface FieldProps {
   className?: string;
   /** Highlight key for the matching element on the page, e.g. "field:email". */
   hl?: string;
+  autoComplete?: string;
+  /** Suggestions shown as the user types. */
+  suggestions?: string[];
 }
 
 /** Label + input pair used across the editor. */
-export function Field({ label, value, onChange, placeholder, hint, multiline, rows = 4, wide, type = "text", className, hl }: FieldProps) {
+export function Field({ label, value, onChange, placeholder, hint, multiline, rows = 4, wide, type = "text", className, hl, autoComplete, suggestions }: FieldProps) {
   const id = useId();
+  const listId = suggestions ? `${id}-list` : undefined;
   return (
     <div data-hl={hl} className={cn("flex flex-col gap-1.5", wide && "sm:col-span-2", className)}>
       <Label htmlFor={id} className="text-[13px] font-medium">
@@ -40,7 +44,14 @@ export function Field({ label, value, onChange, placeholder, hint, multiline, ro
           className="min-h-0 resize-y leading-relaxed"
         />
       ) : (
-        <Input id={id} type={type} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+        <Input id={id} type={type} value={value} placeholder={placeholder} autoComplete={autoComplete ?? "off"} list={listId} onChange={(e) => onChange(e.target.value)} />
+      )}
+      {suggestions && (
+        <datalist id={listId}>
+          {suggestions.map((s) => (
+            <option key={s} value={s} />
+          ))}
+        </datalist>
       )}
     </div>
   );

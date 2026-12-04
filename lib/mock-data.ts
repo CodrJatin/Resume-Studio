@@ -1,40 +1,30 @@
 import { ResumeData, UserProfile } from "./types";
+import { DESIGN_DEFAULTS } from "./resume/design";
 
 // Generic placeholder profile used until the user edits their own
 export const MOCK_PROFILE: UserProfile = {
   name: "Alex Johnson",
+  headline: "Full-stack Software Engineer",
   email: "alex.johnson@example.com",
   phone: "+1 (555) 000-1234",
   location: "San Francisco, CA",
   linkedin: "linkedin.com/in/alexjohnson",
-  website: "alexjohnson.dev",
+  github: "github.com/alexjohnson",
+  website: "",
+  links: [],
   summary:
-    "Final-year Computer Science student with hands-on experience building full-stack web applications. Proficient in React, Node.js, and Python. Passionate about solving real-world problems through clean, scalable code.",
+    "Final-year Computer Science student with hands-on experience building full-stack web applications. Proficient in **React**, **Node.js** and **Python**. Enjoys solving real problems with clean, scalable code.",
 };
 
 export const MOCK_RESUME: ResumeData = {
   id: "sample-resume-id",
   title: "My Software Engineer Resume",
-  updatedAt: new Date().toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }),
+  updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
   template: "modern",
-  themeColor: "#000000",
-  fontFamily: "font-sans",
-  fontSize: "md",
+  themeColor: "#0f766e",
+  ...DESIGN_DEFAULTS,
   headerAlign: "left",
-  personalInfo: {
-    name: "Alex Johnson",
-    email: "alex.johnson@example.com",
-    phone: "+1 (555) 000-1234",
-    location: "San Francisco, CA",
-    linkedin: "linkedin.com/in/alexjohnson",
-    website: "alexjohnson.dev",
-    summary:
-      "Final-year Computer Science student with hands-on experience building full-stack web applications. Proficient in React, Node.js, and Python. Passionate about solving real-world problems through clean, scalable code.",
-  },
+  personalInfo: { ...MOCK_PROFILE },
   sections: [
     {
       id: "experience",
@@ -50,7 +40,7 @@ export const MOCK_RESUME: ResumeData = {
           endDate: "Present",
           location: "San Francisco, CA",
           description:
-            "Built a real-time analytics dashboard using React and D3.js serving 5K+ daily users\nOptimized REST APIs with Redis caching, reducing average response time by 35%\nCollaborated with a 6-person agile team across two-week sprint cycles",
+            "Built a real-time analytics dashboard in React and D3.js used by **5,000+ daily users**\nCut average API response time by **35%** with Redis caching on the busiest endpoints\nShipped 12 features with a 6-person agile team across two-week sprints",
         },
         {
           id: "exp-2",
@@ -60,7 +50,7 @@ export const MOCK_RESUME: ResumeData = {
           endDate: "Aug 2024",
           location: "Remote",
           description:
-            "Developed reusable component library adopted by 3 product teams\nMigrated legacy jQuery codebase to React, improving load time by 50%\nWrote unit tests with Jest achieving 90% code coverage",
+            "Developed a reusable component library adopted by 3 product teams\nMigrated a legacy jQuery codebase to React, improving load time by 50%\nWrote unit tests with Jest, raising coverage to 90%",
         },
       ],
     },
@@ -76,7 +66,7 @@ export const MOCK_RESUME: ResumeData = {
           subtitle: "State University",
           startDate: "Aug 2021",
           endDate: "May 2025",
-          location: "GPA: 3.8 / 4.0",
+          location: "GPA 3.8 / 4.0",
           description: "",
         },
       ],
@@ -87,12 +77,8 @@ export const MOCK_RESUME: ResumeData = {
       title: "Skills",
       enabled: true,
       items: [
-        {
-          id: "skills-item",
-          title: "Technical Skills",
-          description:
-            "JavaScript, TypeScript, React, Node.js, Python, PostgreSQL, Git, Docker, Tailwind CSS, REST APIs",
-        },
+        { id: "skills-item", title: "Languages", description: "JavaScript, TypeScript, Python, SQL" },
+        { id: "skills-item-2", title: "Tools", description: "React, Node.js, PostgreSQL, Docker, Git, Tailwind CSS" },
       ],
     },
     {
@@ -104,18 +90,16 @@ export const MOCK_RESUME: ResumeData = {
         {
           id: "proj-1",
           title: "CollabNote",
-          subtitle: "React, Node.js, Socket.io, PostgreSQL, OpenAI API",
+          subtitle: "React, Node.js, Socket.io, PostgreSQL",
           url: "github.com/alexjohnson/collabnote",
-          description:
-            "A collaborative note-taking platform with real-time editing, AI-powered summaries, and 200+ active users.",
+          description: "A collaborative note-taking app with real-time editing and AI summaries, used by 200+ people.",
         },
         {
           id: "proj-2",
           title: "BudgetCLI",
-          subtitle: "Node.js, TypeScript, SQLite, Chart.js",
+          subtitle: "Node.js, TypeScript, SQLite",
           url: "github.com/alexjohnson/budget-cli",
-          description:
-            "A command-line budget tracker with monthly visualizations and CSV export. Published on npm with 300+ downloads.",
+          description: "A command-line budget tracker with monthly charts and CSV export. Published on npm with 300+ downloads.",
         },
       ],
     },
@@ -125,20 +109,18 @@ export const MOCK_RESUME: ResumeData = {
       title: "Certifications",
       enabled: true,
       items: [
-        {
-          id: "cert-1",
-          title: "AWS Cloud Practitioner",
-          subtitle: "Amazon Web Services",
-          startDate: "Jan 2025",
-          description: "",
-        },
-        {
-          id: "cert-2",
-          title: "Meta Front-End Developer",
-          subtitle: "Coursera / Meta",
-          startDate: "Sep 2024",
-          description: "",
-        },
+        { id: "cert-1", title: "AWS Cloud Practitioner", subtitle: "Amazon Web Services", startDate: "Jan 2025", description: "" },
+        { id: "cert-2", title: "Meta Front-End Developer", subtitle: "Coursera / Meta", startDate: "Sep 2024", description: "" },
+      ],
+    },
+    {
+      id: "languages",
+      type: "languages",
+      title: "Languages",
+      enabled: true,
+      items: [
+        { id: "lang-1", title: "English", subtitle: "Native" },
+        { id: "lang-2", title: "Spanish", subtitle: "Conversational" },
       ],
     },
   ],

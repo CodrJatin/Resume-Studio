@@ -153,18 +153,19 @@
   background-size: 18px 18px;
 }
 
-/* The A4 sheet always renders in light ink, even in dark mode */
+/* The sheet always renders in light ink, even in dark mode */
 .paper {
   color-scheme: light;
   --muted-foreground: #71717a;
   --border: #e4e4e7;
   display: flex;
   flex-direction: column;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: geometricPrecision;
+  font-kerning: normal;
 }
-/* Templates fill the whole page, so sidebars and backgrounds reach the bottom edge */
-.paper > * {
-  flex: 1 0 auto;
-  width: 100%;
+.paper a {
+  text-underline-offset: 0.12em;
 }
 
 /* Linked highlighting between the editor and the page.
@@ -174,8 +175,10 @@
   cursor: pointer;
   outline: 1.5px solid transparent;
   outline-offset: 3px;
-  border-radius: 3px;
   transition: outline-color 140ms ease-out, background-color 140ms ease-out;
+}
+.paper :is([data-sec], [data-item], [data-field]):not(.rs-on-dark) {
+  border-radius: 3px;
 }
 .paper [data-sec] {
   outline-width: 2px;
@@ -190,12 +193,12 @@
 }
 
 /* On accent-filled sidebars and banners, the accent outline would vanish: use white */
-.paper .text-white :is([data-sec], [data-item], [data-field]):hover,
-.paper .text-white:is([data-sec], [data-item], [data-field]):hover {
+.paper .rs-on-dark :is([data-sec], [data-item], [data-field]):hover,
+.paper .rs-on-dark:is([data-sec], [data-item], [data-field]):hover {
   outline-color: rgb(255 255 255 / 0.5);
 }
-.paper .text-white :is([data-sec], [data-item], [data-field])[data-lit="true"],
-.paper .text-white:is([data-sec], [data-item], [data-field])[data-lit="true"] {
+.paper .rs-on-dark :is([data-sec], [data-item], [data-field])[data-lit="true"],
+.paper .rs-on-dark:is([data-sec], [data-item], [data-field])[data-lit="true"] {
   outline-color: #fff;
   background-color: rgb(255 255 255 / 0.12);
 }
@@ -206,15 +209,11 @@
   }
 }
 
-/* Print only the resume page, at true A4 size */
+/* Print only the resume page, at true size (the @page size is set by the preview) */
 #resume-print {
   display: none;
 }
 @media print {
-  @page {
-    size: A4;
-    margin: 0;
-  }
   html,
   body {
     background: #fff !important;
@@ -223,9 +222,7 @@
     display: none !important;
   }
   #resume-print {
-    display: flex;
-    width: 210mm;
-    min-height: 297mm;
+    display: block;
     background: #fff;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

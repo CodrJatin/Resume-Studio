@@ -11,6 +11,7 @@ import {
   Monitor,
   Moon,
   PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
   Search,
@@ -45,10 +46,14 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
-import { TEMPLATE_OPTIONS } from "@/lib/constants";
+import { templateDef } from "@/lib/resume/design";
 import { downloadJSON, readJSONFile, slug } from "@/lib/backup";
+import { fromJsonResume, isJsonResume } from "@/lib/resume/json-resume";
+import { normalizeResume } from "@/lib/resume/normalize";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "./brand-mark";
 import { ResumeChip } from "./template-thumb";
 import { useWorkspace } from "./workspace-context";
 
@@ -60,25 +65,13 @@ function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
   );
 }
 
-export function BrandMark({ className }: { className?: string }) {
-  return (
-    <span aria-hidden className={cn("relative grid size-7 shrink-0 place-items-center rounded-[7px] bg-foreground", className)}>
-      <span
-        className="absolute inset-x-[7px] top-[6px] bottom-[5px] bg-background"
-        style={{ clipPath: "polygon(0 0, 65% 0, 100% 30%, 100% 100%, 0 100%)" }}
-      />
-      <span className="absolute inset-x-[9px] bottom-[9px] h-[2px] rounded-full bg-brand" />
-    </span>
-  );
-}
-
-const templateLabel = (t: string) => TEMPLATE_OPTIONS.find((o) => o.value === t)?.label.split(" ")[0] ?? t;
+const templateLabel = (t: string) => templateDef(t).name;
 
 export function AppSidebar() {
   const store = useResumeStore();
   const { resumes, activeResume } = store;
   const ws = useWorkspace();
-  const { toggleSidebar, isMobile, setOpenMobile } = useSidebar();
+  const { toggleSidebar, isMobile, setOpenMobile, state } = useSidebar();
   const { theme, setTheme } = useTheme();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -117,7 +110,24 @@ export function AppSidebar() {
   const onImportFile = async (file?: File) => {
     if (!file) return;
     try {
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+        const { readResumeFromPdf } = await import("@/lib/resume/pdf-data");
+        const r = await readResumeFromPdf(file);
+        store.addResume(r, `Imported “${r.title}”`);
+        return;
+      }
       const data = await readJSONFile(file);
+      // A single resume (ours or JSON Resume) is added next to the others; only a full backup replaces them.
+      if (isJsonResume(data)) {
+        const r = fromJsonResume(data);
+        store.addResume(r, `Imported “${r.title}”`);
+        return;
+      }
+      const single = !Array.isArray(data) && !Array.isArray((data as { resumes?: unknown })?.resumes) ? normalizeResume(data) : null;
+      if (single) {
+        store.addResume(single, `Imported “${single.title}”`);
+        return;
+      }
       ws.askConfirm({
         title: "Restore from backup?",
         description: `Resumes in “${file.name}” will replace the ${resumes.length} resume${resumes.length === 1 ? "" : "s"} saved in this browser.`,
@@ -145,10 +155,39 @@ export function AppSidebar() {
   const cycleTheme = () => setTheme(current === "light" ? "dark" : current === "dark" ? "system" : "light");
 
   return (
-    <Sidebar variant="inset" collapsible="icon">
+    <Sidebar
+      variant="inset"
+      collapsible="icon"
+      onClick={(e) => {
+        // Collapsed: a click on any empty part of the rail opens it again.
+        if (state !== "collapsed" || isMobile) return;
+        if ((e.target as HTMLElement).closest("button, a, input, [role='menuitem'], [role='radio']")) return;
+        toggleSidebar();
+      }}
+    >
       <SidebarHeader className="gap-2">
         <div className="flex h-9 items-center gap-2.5 px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <BrandMark />
+          {state === "collapsed" && !isMobile ? (
+            // Collapsed: the logo doubles as the way back out.
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  aria-label="Expand sidebar"
+                  className="group/logo relative grid size-8 place-items-center rounded-lg outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <BrandMark className="transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0" />
+                  <PanelLeftOpen className="absolute size-4 text-foreground opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                Expand sidebar <span className="ml-1.5 text-muted-foreground/80">Ctrl B</span>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <BrandMark />
+          )}
           <span className="truncate font-semibold tracking-tight group-data-[collapsible=icon]:hidden">Resume Studio</span>
           <Button
             variant="ghost"
@@ -171,7 +210,7 @@ export function AppSidebar() {
                 ws.setTab("content");
                 closeMobile();
               }}
-              className="h-9 justify-center bg-primary font-medium text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground active:bg-primary/85 active:text-primary-foreground"
+              className="h-9 justify-center bg-primary font-medium group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground active:bg-primary/85 active:text-primary-foreground"
             >
               <Plus />
               <span>New resume</span>
@@ -181,7 +220,7 @@ export function AppSidebar() {
             <SidebarMenuButton
               tooltip="Search (Ctrl K)"
               onClick={() => ws.setCommandOpen(true)}
-              className="h-9 border bg-background text-muted-foreground shadow-xs hover:text-foreground"
+              className="h-9 border bg-background text-muted-foreground shadow-xs hover:text-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden"
             >
               <Search />
               <span>Search or jump to…</span>
@@ -278,14 +317,14 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Import backup" onClick={() => fileRef.current?.click()}>
+                <SidebarMenuButton tooltip="Import a backup, a resume, a JSON Resume file, or a PDF made here" onClick={() => fileRef.current?.click()}>
                   <HardDriveUpload />
-                  <span>Import backup</span>
+                  <span>Import</span>
                 </SidebarMenuButton>
                 <input
                   ref={fileRef}
                   type="file"
-                  accept="application/json,.json"
+                  accept="application/json,.json,application/pdf,.pdf"
                   className="hidden"
                   onChange={(e) => onImportFile(e.target.files?.[0])}
                 />

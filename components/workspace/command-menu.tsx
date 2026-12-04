@@ -2,12 +2,19 @@
 
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import {
   Copy,
   Download,
+  History,
+  Redo2,
+  Undo2,
   HardDriveDownload,
   LayoutList,
   LayoutTemplate,
+  Link2,
+  ClipboardCopy,
+  ListChecks,
   Monitor,
   Moon,
   Palette,
@@ -15,6 +22,7 @@ import {
   Plus,
   Printer,
   Scan,
+  Shrink,
   Sun,
   TextCursorInput,
   UserRound,
@@ -33,8 +41,9 @@ import {
 } from "@/components/ui/command";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
-import { TEMPLATE_OPTIONS } from "@/lib/constants";
+import { TEMPLATES } from "@/lib/resume/design";
 import { downloadJSON } from "@/lib/backup";
+import { resumeAsText } from "@/lib/resume/plain-text";
 import { ResumeChip } from "./template-thumb";
 import { useWorkspace } from "./workspace-context";
 
@@ -96,6 +105,36 @@ export function CommandMenu() {
                   <Printer /> Print
                   <CommandShortcut>Ctrl P</CommandShortcut>
                 </CommandItem>
+                <CommandItem onSelect={run(() => ws.setShareOpen(true))} keywords={["link", "send", "url"]}>
+                  <Link2 /> Share link…
+                </CommandItem>
+                <CommandItem
+                  keywords={["clipboard", "text", "paste", "form"]}
+                  onSelect={run(() =>
+                    navigator.clipboard
+                      .writeText(resumeAsText(active, "plain"))
+                      .then(() => toast.success("Copied as plain text"))
+                      .catch(() => toast.error("Couldn’t reach the clipboard"))
+                  )}
+                >
+                  <ClipboardCopy /> Copy as plain text
+                </CommandItem>
+                {store.canUndo && (
+                  <CommandItem onSelect={run(store.undo)}>
+                    <Undo2 /> Undo
+                    <CommandShortcut>Ctrl Z</CommandShortcut>
+                  </CommandItem>
+                )}
+                {store.canRedo && (
+                  <CommandItem onSelect={run(store.redo)}>
+                    <Redo2 /> Redo
+                    <CommandShortcut>Ctrl Shift Z</CommandShortcut>
+                  </CommandItem>
+                )}
+                <CommandItem onSelect={run(() => setTimeout(() => ws.setHistoryOpen(true), 50))}>
+                  <History /> Versions…
+                  <CommandShortcut>Ctrl S</CommandShortcut>
+                </CommandItem>
                 <CommandItem onSelect={run(() => store.duplicateResume(active.id))}>
                   <Copy /> Duplicate this resume
                 </CommandItem>
@@ -105,8 +144,17 @@ export function CommandMenu() {
                 <CommandItem onSelect={run(() => ws.setTab("content"))}>
                   <TextCursorInput /> Go to Content
                 </CommandItem>
+                <CommandItem onSelect={run(() => ws.setTab("templates"))}>
+                  <LayoutTemplate /> Go to Templates
+                </CommandItem>
                 <CommandItem onSelect={run(() => ws.setTab("design"))}>
                   <Palette /> Go to Design
+                </CommandItem>
+                <CommandItem onSelect={run(() => ws.setTab("review"))} keywords={["check", "score", "ats", "job", "keywords", "tailor"]}>
+                  <ListChecks /> Review resume and match a job
+                </CommandItem>
+                <CommandItem onSelect={run(ws.fitToPage)}>
+                  <Shrink /> Fit content to one page
                 </CommandItem>
                 <CommandItem onSelect={run(ws.requestFit)}>
                   <Scan /> Fit page to width
@@ -133,14 +181,14 @@ export function CommandMenu() {
             <>
               <CommandSeparator />
               <CommandGroup heading="Templates">
-                {TEMPLATE_OPTIONS.map((t) => (
+                {TEMPLATES.map((t) => (
                   <CommandItem
-                    key={t.value}
-                    value={`template ${t.label}`}
-                    onSelect={run(() => store.updateActiveResume({ ...active, template: t.value }))}
+                    key={t.id}
+                    value={`template ${t.name} ${t.note}`}
+                    onSelect={run(() => store.updateActiveResume({ ...active, template: t.id }))}
                   >
-                    <LayoutTemplate /> Use {t.label.split(" ")[0]} template
-                    {active.template === t.value && <CommandShortcut>Current</CommandShortcut>}
+                    <LayoutTemplate /> Use {t.name} template
+                    {active.template === t.id && <CommandShortcut>Current</CommandShortcut>}
                   </CommandItem>
                 ))}
               </CommandGroup>

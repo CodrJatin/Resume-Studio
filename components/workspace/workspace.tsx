@@ -10,15 +10,18 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditorPanel } from "@/components/editor/editor-panel";
-import { AddSectionDialog, type NewSectionType } from "@/components/editor/add-section-dialog";
+import { AddSectionDialog } from "@/components/editor/add-section-dialog";
 import { PreviewPanel } from "@/components/preview/preview-panel";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { chromeAccent } from "@/lib/accent";
-import { ResumeSection } from "@/lib/types";
-import { AppSidebar, BrandMark } from "./app-sidebar";
+import { SectionType } from "@/lib/types";
+import { newSection } from "@/lib/resume/sections";
+import { AppSidebar } from "./app-sidebar";
+import { BrandMark } from "./brand-mark";
 import { CommandMenu } from "./command-menu";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ProfileSheet } from "./profile-sheet";
+import { ShareDialog } from "./share-dialog";
 import { WorkspaceProvider, useWorkspace, type MobileView } from "./workspace-context";
 
 const WIDE_QUERY = "(min-width: 1024px)";
@@ -32,6 +35,33 @@ function useIsWide() {
     () => window.matchMedia(WIDE_QUERY).matches,
     () => true
   );
+}
+
+/** App-wide shortcuts: undo, redo, save a version. */
+function Shortcuts() {
+  const { undo, redo, activeResume } = useResumeStore();
+  const ws = useWorkspace();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || !activeResume) return;
+      // Leave dialogs (command menu, confirmations) to their own keys.
+      if ((e.target as HTMLElement)?.closest?.("[role=dialog]")) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((k === "z" && e.shiftKey) || k === "y") {
+        e.preventDefault();
+        redo();
+      } else if (k === "s") {
+        e.preventDefault();
+        ws.setHistoryOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo, activeResume, ws]);
+  return null;
 }
 
 /** The chrome borrows the open resume's accent colour. */
@@ -99,18 +129,11 @@ function Studio() {
   const wide = useIsWide();
   const resume = store.activeResume;
 
-  const addSection = (title: string, type: NewSectionType) => {
+  const addSection = (type: SectionType, title?: string) => {
     if (!resume) return;
-    const id = `custom-${Date.now().toString(36)}`;
-    const section: ResumeSection = {
-      id,
-      type,
-      title,
-      enabled: true,
-      items: [{ id: `item-${Date.now().toString(36)}`, title: type === "skills" ? title : "", description: "" }],
-    };
+    const section = newSection(type, title);
     store.updateActiveResume({ ...resume, sections: [...resume.sections, section] });
-    ws.jumpTo(id);
+    ws.jumpTo(section.id);
   };
 
   let body: React.ReactNode;
@@ -158,7 +181,8 @@ function Studio() {
       <CommandMenu />
       <ProfileSheet />
       <ConfirmDialog />
-      <AddSectionDialog open={ws.addSectionOpen} onOpenChange={ws.setAddSectionOpen} onAdd={addSection} />
+      <ShareDialog />
+      <AddSectionDialog open={ws.addSectionOpen} onOpenChange={ws.setAddSectionOpen} existing={resume?.sections.map((s) => s.type) ?? []} onAdd={addSection} />
     </>
   );
 }
@@ -168,6 +192,7 @@ export function Workspace() {
     <WorkspaceProvider>
       <SidebarProvider className="h-svh overflow-hidden">
         <AccentSync />
+        <Shortcuts />
         <Studio />
       </SidebarProvider>
     </WorkspaceProvider>
