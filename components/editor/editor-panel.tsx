@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useWorkspace, type EditorTab } from "@/components/workspace/workspace-context";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
-import { TEMPLATE_OPTIONS } from "@/lib/constants";
+import { templateDef } from "@/lib/resume/design";
 import { downloadJSON, slug } from "@/lib/backup";
 import { ResumeData } from "@/lib/types";
 import { ContentTab } from "./content-tab";
@@ -27,7 +27,7 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
 
   const onChange = store.updateActiveResume;
   const visible = resume.sections.filter((s) => s.enabled).length;
-  const templateName = TEMPLATE_OPTIONS.find((t) => t.value === resume.template)?.label.split(" ")[0] ?? resume.template;
+  const templateName = templateDef(resume.template).name;
 
   const focusTitle = () => {
     const el = document.getElementById("doc-title") as HTMLInputElement | null;

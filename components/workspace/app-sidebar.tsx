@@ -46,7 +46,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
-import { TEMPLATE_OPTIONS } from "@/lib/constants";
+import { templateDef } from "@/lib/resume/design";
 import { downloadJSON, readJSONFile, slug } from "@/lib/backup";
 import { cn } from "@/lib/utils";
 import { ResumeChip } from "./template-thumb";
@@ -72,7 +72,7 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-const templateLabel = (t: string) => TEMPLATE_OPTIONS.find((o) => o.value === t)?.label.split(" ")[0] ?? t;
+const templateLabel = (t: string) => templateDef(t).name;
 
 export function AppSidebar() {
   const store = useResumeStore();

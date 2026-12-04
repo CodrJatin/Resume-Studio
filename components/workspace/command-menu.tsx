@@ -33,7 +33,7 @@ import {
 } from "@/components/ui/command";
 import { useSidebar } from "@/components/ui/sidebar";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
-import { TEMPLATE_OPTIONS } from "@/lib/constants";
+import { TEMPLATES } from "@/lib/resume/design";
 import { downloadJSON } from "@/lib/backup";
 import { ResumeChip } from "./template-thumb";
 import { useWorkspace } from "./workspace-context";
@@ -133,14 +133,14 @@ export function CommandMenu() {
             <>
               <CommandSeparator />
               <CommandGroup heading="Templates">
-                {TEMPLATE_OPTIONS.map((t) => (
+                {TEMPLATES.map((t) => (
                   <CommandItem
-                    key={t.value}
-                    value={`template ${t.label}`}
-                    onSelect={run(() => store.updateActiveResume({ ...active, template: t.value }))}
+                    key={t.id}
+                    value={`template ${t.name} ${t.note}`}
+                    onSelect={run(() => store.updateActiveResume({ ...active, template: t.id }))}
                   >
-                    <LayoutTemplate /> Use {t.label.split(" ")[0]} template
-                    {active.template === t.value && <CommandShortcut>Current</CommandShortcut>}
+                    <LayoutTemplate /> Use {t.name} template
+                    {active.template === t.id && <CommandShortcut>Current</CommandShortcut>}
                   </CommandItem>
                 ))}
               </CommandGroup>

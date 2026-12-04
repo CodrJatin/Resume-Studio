@@ -7,15 +7,20 @@ import { Download, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan } from "l
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { ResumePreview } from "@/components/resume-templates/templates";
+import { ResumeHtml } from "@/components/resume/resume-html";
 import { useWorkspace, ZOOM_MAX, ZOOM_MIN } from "@/components/workspace/workspace-context";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { ResumeData } from "@/lib/types";
+import { PAGE_SIZES, PX_PER_PT } from "@/lib/resume/design";
 import { cn } from "@/lib/utils";
 
-const PAGE_W = 794; // A4 at 96dpi
-const PAGE_H = 1123;
 const STAGE_PAD = 32;
+
+/** Page size in CSS pixels. */
+export function pagePx(r: ResumeData) {
+  const p = PAGE_SIZES[r.pageSize] ?? PAGE_SIZES.a4;
+  return { w: p.w * PX_PER_PT, h: p.h * PX_PER_PT, label: p.label, css: p.css };
+}
 
 const HL_SELECTOR = "[data-item], [data-field], [data-sec]";
 /** The highlight key of a marked page element (matches data-hl in the editor). */
@@ -43,6 +48,7 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
   const { resetResume, mounted } = useResumeStore();
   const matRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
+  const { w: PAGE_W, h: PAGE_H, label: pageLabel, css: pageCss } = pagePx(resume);
   const [contentH, setContentH] = useState(PAGE_H);
 
   const pages = Math.max(1, Math.ceil(contentH / PAGE_H - 0.005));
@@ -55,14 +61,14 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
     const ro = new ResizeObserver(() => setContentH(Math.max(PAGE_H, el.scrollHeight)));
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [PAGE_H]);
 
   const { applyFitZoom, autoFit, requestFit } = ws;
   const fitNow = useCallback(() => {
     const mat = matRef.current;
     if (!mat || mat.clientWidth === 0) return;
     applyFitZoom(Math.min(1.25, (mat.clientWidth - STAGE_PAD * 2) / PAGE_W));
-  }, [applyFitZoom]);
+  }, [applyFitZoom, PAGE_W]);
 
   // Fit on request, and keep fitting as the panel resizes until the user zooms by hand.
   useEffect(() => {
@@ -123,7 +129,7 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
           <span className="text-[15px] leading-tight font-semibold tracking-tight">Preview</span>
           <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground" aria-live="polite">
             <span className={cn("size-1.5 rounded-full", pages > 1 ? "bg-amber-500" : "bg-emerald-500")} />
-            {pages > 1 ? `A4 · runs onto ${pages} pages` : "A4 · fits on 1 page"}
+            {pages > 1 ? `${pageLabel} · runs onto ${pages} pages` : `${pageLabel} · fits on 1 page`}
           </span>
         </div>
 
@@ -178,7 +184,7 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
                 } as React.CSSProperties
               }
             >
-              <ResumePreview data={resume} />
+              <ResumeHtml data={resume} />
             </div>
             {Array.from({ length: pages - 1 }).map((_, i) => (
               <div
@@ -200,7 +206,8 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
       {mounted &&
         createPortal(
           <div id="resume-print" className="paper" style={{ "--paper-accent": resume.themeColor } as React.CSSProperties}>
-            <ResumePreview data={resume} />
+            <style>{`@media print { @page { size: ${pageCss}; margin: 0; } }`}</style>
+            <ResumeHtml data={resume} />
           </div>,
           document.body
         )}

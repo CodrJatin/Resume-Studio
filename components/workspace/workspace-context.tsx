@@ -1,10 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useMemo, useState } from "react";
-import { pdf } from "@react-pdf/renderer";
 import { toast } from "sonner";
 
-import { ResumePDF } from "@/components/pdf/resume-pdf";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 
 export type EditorTab = "content" | "design";
@@ -109,15 +107,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
     try {
       setIsDownloading(true);
       toast.loading("Generating PDF…", { id: "pdf-gen" });
-      const blob = await pdf(<ResumePDF data={activeResume} />).toBlob();
+      // The PDF engine is large: load it only when someone downloads.
+      const { renderPdf } = await import("@/components/resume/pdf-document");
+      const blob = await renderPdf(activeResume);
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
       a.download = `${activeResume.title.replace(/[^a-z0-9]+/gi, "_") || "resume"}.pdf`;
       a.click();
-      URL.revokeObjectURL(url);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
       toast.success("PDF downloaded", { id: "pdf-gen" });
-    } catch {
+    } catch (e) {
+      console.error(e);
       toast.error("PDF generation failed. Try again.", { id: "pdf-gen" });
     } finally {
       setIsDownloading(false);

@@ -6,26 +6,69 @@ import { AlignCenter, AlignLeft, AlignRight, Check, Pipette } from "lucide-react
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Input } from "@/components/ui/input";
-import { TemplateThumb } from "@/components/workspace/template-thumb";
-import { ACCENT_COLORS, FONT_OPTIONS, FONT_SIZE_LABELS, TEMPLATE_OPTIONS } from "@/lib/constants";
+import { TemplatePreview } from "@/components/workspace/template-thumb";
+import { ACCENT_COLORS, FONTS, LIMITS, PAGE_SIZES, TEMPLATES, familyName, templateDef } from "@/lib/resume/design";
 import { isHex, luminance } from "@/lib/accent";
-import { ResumeData } from "@/lib/types";
+import { PageSize, ResumeData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-const SIZES: ResumeData["fontSize"][] = ["sm", "md", "lg"];
-const FONT_PREVIEW: Record<string, string> = {
-  "font-sans": "font-sans",
-  "font-serif": "font-serif",
-  "font-mono": "font-mono",
-};
-
-function Block({ title, hint, children, className }: { title: string; hint: string; children: React.ReactNode; className?: string }) {
+function Block({ title, hint, action, children, className }: { title: string; hint?: string; action?: React.ReactNode; children: React.ReactNode; className?: string }) {
   return (
     <section className={cn("border-b py-5 first:pt-1 last:border-0", className)}>
-      <h3 className="text-sm font-semibold">{title}</h3>
-      <p className="mt-0.5 mb-3.5 text-[13px] text-muted-foreground">{hint}</p>
+      <div className="mb-3.5 flex items-start justify-between gap-3">
+        <div>
+          <h3 className="text-sm font-semibold">{title}</h3>
+          {hint && <p className="mt-0.5 text-[13px] text-muted-foreground">{hint}</p>}
+        </div>
+        {action}
+      </div>
       {children}
     </section>
+  );
+}
+
+function SliderRow({
+  label,
+  value,
+  display,
+  onChange,
+  min,
+  max,
+  step,
+  marks,
+}: {
+  label: string;
+  value: number;
+  display: string;
+  onChange: (v: number) => void;
+  min: number;
+  max: number;
+  step: number;
+  marks?: [string, string];
+}) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between text-[13px]">
+        <span className="font-medium">{label}</span>
+        <span className="font-mono text-xs text-muted-foreground tabular-nums">{display}</span>
+      </div>
+      <Slider
+        min={min}
+        max={max}
+        step={step}
+        value={[value]}
+        onValueChange={([v]) => onChange(Math.round(v * 100) / 100)}
+        aria-label={label}
+        aria-valuetext={display}
+        className="[&_[data-slot=slider-range]]:bg-brand [&_[data-slot=slider-thumb]]:border-brand"
+      />
+      {marks && (
+        <div className="flex justify-between text-[11px] text-muted-foreground">
+          <span>{marks[0]}</span>
+          <span>{marks[1]}</span>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -36,31 +79,32 @@ export function DesignTab({ resume, onChange }: { resume: ResumeData; onChange: 
   useEffect(() => setHex(resume.themeColor), [resume.themeColor]);
 
   const isPreset = ACCENT_COLORS.some((c) => c.value.toLowerCase() === resume.themeColor.toLowerCase());
+  const alignable = templateDef(resume.template).alignable;
 
   return (
-    <div className="flex flex-col">
+    <div className="@container flex flex-col">
       <Block title="Template" hint="The page layout. Your content stays the same.">
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3" role="radiogroup" aria-label="Template">
-          {TEMPLATE_OPTIONS.map((t) => {
-            const active = resume.template === t.value;
-            const [name, note] = t.label.replace(")", "").split(" (");
+        <div className="grid grid-cols-2 gap-2.5 @md:grid-cols-3 @2xl:grid-cols-4" role="radiogroup" aria-label="Template">
+          {TEMPLATES.map((t) => {
+            const active = resume.template === t.id;
             return (
               <button
-                key={t.value}
+                key={t.id}
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => set("template", t.value)}
+                aria-label={`${t.name} template, ${t.note}`}
+                onClick={() => set("template", t.id)}
                 className={cn(
                   "group rounded-xl border p-1.5 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   active ? "border-brand ring-3 ring-brand/15" : "hover:border-foreground/25"
                 )}
               >
-                <TemplateThumb template={t.value} color={resume.themeColor} />
+                <TemplatePreview resume={resume} template={t.id} className="transition-transform duration-200 group-hover:-translate-y-px" />
                 <span className="mt-2 flex items-center justify-between gap-1 px-0.5 pb-0.5">
                   <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-medium">{name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{note}</span>
+                    <span className="block truncate text-[13px] font-medium">{t.name}</span>
+                    <span className="block truncate text-xs text-muted-foreground">{t.note}</span>
                   </span>
                   {active && <Check className="size-4 shrink-0 text-brand" />}
                 </span>
@@ -70,7 +114,7 @@ export function DesignTab({ resume, onChange }: { resume: ResumeData; onChange: 
         </div>
       </Block>
 
-      <Block title="Accent colour" hint="Headings, rules and links on the page.">
+      <Block title="Accent colour" hint="Headings, rules and highlights on the page.">
         <div className="flex flex-wrap items-center gap-2.5">
           {ACCENT_COLORS.map((c) => {
             const active = c.value.toLowerCase() === resume.themeColor.toLowerCase();
@@ -92,12 +136,7 @@ export function DesignTab({ resume, onChange }: { resume: ResumeData; onChange: 
               </button>
             );
           })}
-          <label
-            className={cn(
-              "flex h-8 items-center gap-1.5 rounded-lg border pr-1 pl-1 focus-within:ring-3 focus-within:ring-ring/50",
-              !isPreset && "border-brand"
-            )}
-          >
+          <label className={cn("flex h-8 items-center gap-1.5 rounded-lg border pr-1 pl-1 focus-within:ring-3 focus-within:ring-ring/50", !isPreset && "border-brand")}>
             <span className="relative grid size-6 place-items-center overflow-hidden rounded-md" style={{ backgroundColor: resume.themeColor }}>
               <Pipette className={cn("size-3", luminance(resume.themeColor) > 0.45 ? "text-black/70" : "text-white/80")} />
               <input
@@ -122,68 +161,81 @@ export function DesignTab({ resume, onChange }: { resume: ResumeData; onChange: 
         </div>
       </Block>
 
-      <Block title="Typeface" hint="Used for every line on the page.">
-        <div className="grid grid-cols-3 gap-2.5" role="radiogroup" aria-label="Typeface">
-          {FONT_OPTIONS.map((f) => {
-            const active = resume.fontFamily === f.value;
+      <Block title="Typography" hint="The same font files are embedded in your PDF.">
+        <div className="grid grid-cols-2 gap-2 @md:grid-cols-4" role="radiogroup" aria-label="Typeface">
+          {FONTS.map((f) => {
+            const active = resume.fontFamily === f.id;
             return (
               <button
-                key={f.value}
+                key={f.id}
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => set("fontFamily", f.value)}
+                onClick={() => set("fontFamily", f.id)}
                 className={cn(
-                  "rounded-xl border px-3 py-2.5 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "flex flex-col rounded-xl border px-3 py-2 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   active ? "border-brand ring-3 ring-brand/15" : "hover:border-foreground/25"
                 )}
               >
-                <span className={cn("block text-2xl leading-tight", FONT_PREVIEW[f.value])}>Aa</span>
-                <span className="text-xs text-muted-foreground">{f.name}</span>
+                <span className="text-[22px] leading-tight" style={{ fontFamily: `"${familyName(f.id)}"` }}>
+                  Ag
+                </span>
+                <span className="truncate text-xs font-medium" style={{ fontFamily: `"${familyName(f.id)}"` }}>
+                  {f.name}
+                </span>
+                <span className="text-[11px] text-muted-foreground">{f.category}</span>
               </button>
             );
           })}
         </div>
+        <div className="mt-5 grid grid-cols-1 gap-5 @md:grid-cols-2">
+          <SliderRow label="Text size" value={resume.fontSize} display={`${resume.fontSize} pt`} onChange={(v) => set("fontSize", v)} {...LIMITS.fontSize} />
+          <SliderRow label="Line height" value={resume.lineHeight} display={`${resume.lineHeight.toFixed(2)}×`} onChange={(v) => set("lineHeight", v)} {...LIMITS.lineHeight} />
+        </div>
       </Block>
 
-      <div className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-        <Block title="Text size" hint="Base size for body text." className="sm:border-b-0">
-          <div className="flex items-center gap-3">
-            <Slider
-              min={0}
-              max={2}
-              step={1}
-              value={[SIZES.indexOf(resume.fontSize)]}
-              onValueChange={([v]) => set("fontSize", SIZES[v])}
-              aria-label="Text size"
-              className="flex-1 [&_[data-slot=slider-range]]:bg-brand [&_[data-slot=slider-thumb]]:border-brand"
-            />
-            <span className="w-10 text-right font-mono text-xs tabular-nums">{FONT_SIZE_LABELS[resume.fontSize]}</span>
+      <Block title="Layout" hint="Page format and how much air sits around your content.">
+        <div className="flex flex-col gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span className="text-[13px] font-medium">Paper</span>
+            <ToggleGroup type="single" variant="outline" value={resume.pageSize} onValueChange={(v) => v && set("pageSize", v as PageSize)} aria-label="Paper size">
+              {(Object.keys(PAGE_SIZES) as PageSize[]).map((k) => (
+                <ToggleGroupItem key={k} value={k} className="px-3 text-xs">
+                  {PAGE_SIZES[k].label}
+                </ToggleGroupItem>
+              ))}
+            </ToggleGroup>
           </div>
-        </Block>
-        <Block title="Header" hint="Alignment of your name and contacts." className="border-b-0">
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            value={resume.headerAlign}
-            onValueChange={(v) => v && set("headerAlign", v as ResumeData["headerAlign"])}
-            aria-label="Header alignment"
-          >
-            <ToggleGroupItem value="left" aria-label="Align left" className="px-3">
-              <AlignLeft />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="center" aria-label="Align centre" className="px-3">
-              <AlignCenter />
-            </ToggleGroupItem>
-            <ToggleGroupItem value="right" aria-label="Align right" className="px-3">
-              <AlignRight />
-            </ToggleGroupItem>
-          </ToggleGroup>
-          {(resume.template === "modern" || resume.template === "creative" || resume.template === "professional" || resume.template === "compact") && (
-            <p className="mt-2 text-xs text-muted-foreground">This template sets its own header layout.</p>
-          )}
-        </Block>
-      </div>
+          <div className="grid grid-cols-1 gap-5 @md:grid-cols-2">
+            <SliderRow label="Spacing" value={resume.spacing} display={`${Math.round(resume.spacing * 100)}%`} onChange={(v) => set("spacing", v)} marks={["Dense", "Airy"]} {...LIMITS.spacing} />
+            <SliderRow label="Margins" value={resume.margin} display={`${Math.round((resume.margin / 72) * 25.4)} mm`} onChange={(v) => set("margin", v)} marks={["Narrow", "Wide"]} {...LIMITS.margin} />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-col">
+              <span className="text-[13px] font-medium">Header alignment</span>
+              {!alignable && <span className="text-xs text-muted-foreground">{templateDef(resume.template).name} sets its own header layout.</span>}
+            </div>
+            <ToggleGroup
+              type="single"
+              variant="outline"
+              value={resume.headerAlign}
+              disabled={!alignable}
+              onValueChange={(v) => v && set("headerAlign", v as ResumeData["headerAlign"])}
+              aria-label="Header alignment"
+            >
+              <ToggleGroupItem value="left" aria-label="Align left" className="px-3">
+                <AlignLeft />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="center" aria-label="Align centre" className="px-3">
+                <AlignCenter />
+              </ToggleGroupItem>
+              <ToggleGroupItem value="right" aria-label="Align right" className="px-3">
+                <AlignRight />
+              </ToggleGroupItem>
+            </ToggleGroup>
+          </div>
+        </div>
+      </Block>
     </div>
   );
 }

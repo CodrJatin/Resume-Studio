@@ -11,8 +11,12 @@ import {
   FolderGit2,
   GraduationCap,
   GripVertical,
-  IdCard,
+  BookOpen,
+  Heart,
+  HeartHandshake,
+  Languages,
   LayoutList,
+  Quote,
   Plus,
   Sparkles,
   Trash2,
@@ -26,13 +30,18 @@ import { ResumeItem, ResumeSection } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Field, FieldGrid } from "./fields";
 
-const SECTION_ICONS: Record<ResumeSection["type"], React.ComponentType<{ className?: string }>> = {
-  personal: IdCard,
+export const SECTION_ICONS: Record<ResumeSection["type"], React.ComponentType<{ className?: string }>> = {
   experience: BriefcaseBusiness,
   education: GraduationCap,
   skills: Sparkles,
   projects: FolderGit2,
   certifications: BadgeCheck,
+  languages: Languages,
+  awards: Award,
+  publications: BookOpen,
+  volunteering: HeartHandshake,
+  interests: Heart,
+  references: Quote,
   custom: LayoutList,
 };
 
