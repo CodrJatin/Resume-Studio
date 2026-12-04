@@ -15,7 +15,7 @@ Resume Studio is a high-performance web application designed for crafting premiu
 * Undo and redo (Ctrl Z, Ctrl Shift Z) and named versions you can go back to (Ctrl S).
 
 ### Design
-* Eight templates: Classic, Modern, Minimal, Professional, Creative, Compact, Executive and Timeline, picked from live previews of your own content.
+* Nine templates: Classic, Modern, Minimal, Professional, Creative, Compact, Executive, Timeline and Meridian, in their own tab with live previews of your own content.
 * Seven embedded typefaces, text size, line height, spacing and margins, A4 or US Letter, any accent colour.
 * Fit to 1 page: when content spills over, one click finds the smallest change in spacing, line height, margins or size that brings it back.
 
@@ -27,7 +27,7 @@ Resume Studio is a high-performance web application designed for crafting premiu
 * PDF download and print, rendered from the same templates as the preview, with the fonts embedded.
 * Share link: the resume is compressed into the link itself (after the `#`), so nothing is uploaded. Recipients get a read-only page with PDF download and "Save a copy". Photos, hidden entries and job notes are left out.
 * Export as Markdown, plain text, [JSON Resume](https://jsonresume.org/schema) or a Resume Studio file; copy as plain text for application forms.
-* Import a backup, a single resume or a JSON Resume file.
+* Import a backup, a single resume, a JSON Resume file, or a PDF made here: every PDF carries its resume as hidden data (no photo, hidden entries or job notes), so it opens again exactly as it was.
 * Everything is stored in your browser. No account, no server, no tracking.
 
 ### Workspace

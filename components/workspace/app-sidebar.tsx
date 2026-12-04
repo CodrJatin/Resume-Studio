@@ -110,6 +110,12 @@ export function AppSidebar() {
   const onImportFile = async (file?: File) => {
     if (!file) return;
     try {
+      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
+        const { readResumeFromPdf } = await import("@/lib/resume/pdf-data");
+        const r = await readResumeFromPdf(file);
+        store.addResume(r, `Imported “${r.title}”`);
+        return;
+      }
       const data = await readJSONFile(file);
       // A single resume (ours or JSON Resume) is added next to the others; only a full backup replaces them.
       if (isJsonResume(data)) {
@@ -302,14 +308,14 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Import a backup, a resume or a JSON Resume file" onClick={() => fileRef.current?.click()}>
+                <SidebarMenuButton tooltip="Import a backup, a resume, a JSON Resume file, or a PDF made here" onClick={() => fileRef.current?.click()}>
                   <HardDriveUpload />
                   <span>Import</span>
                 </SidebarMenuButton>
                 <input
                   ref={fileRef}
                   type="file"
-                  accept="application/json,.json"
+                  accept="application/json,.json,application/pdf,.pdf"
                   className="hidden"
                   onChange={(e) => onImportFile(e.target.files?.[0])}
                 />

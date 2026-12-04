@@ -5,6 +5,7 @@ import { FONTS, FONT_STYLES, FONT_WEIGHTS, extFamilyName, familyName, fontFile }
 import { pdfPrims } from "./pdf-prims";
 import { PrimsProvider } from "./primitives";
 import { ResumeDocumentBody } from "./templates";
+import { embedResume } from "@/lib/resume/pdf-data";
 
 let registered = false;
 
@@ -42,5 +43,13 @@ export function ResumePdfDocument({ data }: { data: ResumeData }) {
 
 export async function renderPdf(data: ResumeData): Promise<Blob> {
   registerFonts();
-  return pdf(<ResumePdfDocument data={data} />).toBlob();
+  const blob = await pdf(<ResumePdfDocument data={data} />).toBlob();
+  try {
+    // Carry the resume inside the file so it can be imported again later.
+    const bytes = await embedResume(await blob.arrayBuffer(), data);
+    return new Blob([bytes as BlobPart], { type: "application/pdf" });
+  } catch (e) {
+    console.error("Couldn't embed resume data in the PDF", e);
+    return blob;
+  }
 }
