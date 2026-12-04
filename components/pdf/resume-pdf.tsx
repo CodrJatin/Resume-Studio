@@ -146,8 +146,16 @@ export function ResumePDF({ data }: PDFProps) {
     // MODERN & CREATIVE SPLIT LAYOUTS
     modernContainer: {
       flexDirection: "row",
-      height: "100%",
+      minHeight: "100%",
       width: "100%",
+    },
+    // Painted on every page so the sidebar colour reaches the bottom edge, even when content spills onto page 2
+    sidebarBackdrop: {
+      position: "absolute",
+      top: 0,
+      left: 0,
+      bottom: 0,
+      backgroundColor: theme,
     },
     modernSidebar: {
       width: "33%",
@@ -326,6 +334,7 @@ export function ResumePDF({ data }: PDFProps) {
     return (
       <Document>
         <Page size="A4" style={[styles.page, { padding: 0 }]}>
+          <View fixed style={[styles.sidebarBackdrop, { width: "33%" }]} />
           <View style={styles.modernContainer}>
             {/* Sidebar */}
             <View style={styles.modernSidebar}>
@@ -433,6 +442,7 @@ export function ResumePDF({ data }: PDFProps) {
     return (
       <Document>
         <Page size="A4" style={[styles.page, { padding: 0 }]}>
+          <View fixed style={[styles.sidebarBackdrop, { width: "35%" }]} />
           <View style={styles.modernContainer}>
             {/* Sidebar */}
             <View style={[styles.modernSidebar, { width: "35%", alignItems: "center", paddingTop: 30 }]}>

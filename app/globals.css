@@ -158,6 +158,13 @@
   color-scheme: light;
   --muted-foreground: #71717a;
   --border: #e4e4e7;
+  display: flex;
+  flex-direction: column;
+}
+/* Templates fill the whole page, so sidebars and backgrounds reach the bottom edge */
+.paper > * {
+  flex: 1 0 auto;
+  width: 100%;
 }
 
 /* Linked highlighting between the editor and the page.
@@ -216,8 +223,9 @@
     display: none !important;
   }
   #resume-print {
-    display: block;
+    display: flex;
     width: 210mm;
+    min-height: 297mm;
     background: #fff;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
