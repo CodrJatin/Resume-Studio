@@ -19,6 +19,7 @@ import { downloadJSON, slug } from "@/lib/backup";
 import { ResumeData } from "@/lib/types";
 import { ContentTab } from "./content-tab";
 import { DesignTab } from "./design-tab";
+import { HistoryControls } from "./history-controls";
 
 export function EditorPanel({ resume }: { resume: ResumeData }) {
   const store = useResumeStore();
@@ -54,6 +55,7 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
             {templateName} template · {visible} section{visible === 1 ? "" : "s"} on page · edited {resume.updatedAt}
           </span>
         </div>
+        <HistoryControls />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" aria-label="Resume actions" className="text-muted-foreground">

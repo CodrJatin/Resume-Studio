@@ -54,6 +54,8 @@ interface WorkspaceContextType {
   setProfileOpen: (open: boolean) => void;
   addSectionOpen: boolean;
   setAddSectionOpen: (open: boolean) => void;
+  historyOpen: boolean;
+  setHistoryOpen: (open: boolean) => void;
 
   confirm: ConfirmOptions | null;
   askConfirm: (options: ConfirmOptions) => void;
@@ -82,6 +84,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [commandOpen, setCommandOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [addSectionOpen, setAddSectionOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -153,6 +156,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setProfileOpen,
       addSectionOpen,
       setAddSectionOpen,
+      historyOpen,
+      setHistoryOpen,
       confirm,
       askConfirm: setConfirm,
       closeConfirm: () => setConfirm(null),
@@ -160,7 +165,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       downloadPdf,
       printResume,
     }),
-    [tab, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, confirm, isDownloading, downloadPdf, printResume]
+    [tab, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, confirm, isDownloading, downloadPdf, printResume]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

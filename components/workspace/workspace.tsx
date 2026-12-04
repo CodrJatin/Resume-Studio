@@ -34,6 +34,33 @@ function useIsWide() {
   );
 }
 
+/** App-wide shortcuts: undo, redo, save a version. */
+function Shortcuts() {
+  const { undo, redo, activeResume } = useResumeStore();
+  const ws = useWorkspace();
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || !activeResume) return;
+      // Leave dialogs (command menu, confirmations) to their own keys.
+      if ((e.target as HTMLElement)?.closest?.("[role=dialog]")) return;
+      const k = e.key.toLowerCase();
+      if (k === "z" && !e.shiftKey) {
+        e.preventDefault();
+        undo();
+      } else if ((k === "z" && e.shiftKey) || k === "y") {
+        e.preventDefault();
+        redo();
+      } else if (k === "s") {
+        e.preventDefault();
+        ws.setHistoryOpen(true);
+      }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [undo, redo, activeResume, ws]);
+  return null;
+}
+
 /** The chrome borrows the open resume's accent colour. */
 function AccentSync() {
   const { activeResume } = useResumeStore();
@@ -168,6 +195,7 @@ export function Workspace() {
     <WorkspaceProvider>
       <SidebarProvider className="h-svh overflow-hidden">
         <AccentSync />
+        <Shortcuts />
         <Studio />
       </SidebarProvider>
     </WorkspaceProvider>

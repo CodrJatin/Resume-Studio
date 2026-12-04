@@ -5,6 +5,9 @@ import { useTheme } from "next-themes";
 import {
   Copy,
   Download,
+  History,
+  Redo2,
+  Undo2,
   HardDriveDownload,
   LayoutList,
   LayoutTemplate,
@@ -95,6 +98,22 @@ export function CommandMenu() {
                 <CommandItem onSelect={run(ws.printResume)}>
                   <Printer /> Print
                   <CommandShortcut>Ctrl P</CommandShortcut>
+                </CommandItem>
+                {store.canUndo && (
+                  <CommandItem onSelect={run(store.undo)}>
+                    <Undo2 /> Undo
+                    <CommandShortcut>Ctrl Z</CommandShortcut>
+                  </CommandItem>
+                )}
+                {store.canRedo && (
+                  <CommandItem onSelect={run(store.redo)}>
+                    <Redo2 /> Redo
+                    <CommandShortcut>Ctrl Shift Z</CommandShortcut>
+                  </CommandItem>
+                )}
+                <CommandItem onSelect={run(() => setTimeout(() => ws.setHistoryOpen(true), 50))}>
+                  <History /> Versions…
+                  <CommandShortcut>Ctrl S</CommandShortcut>
                 </CommandItem>
                 <CommandItem onSelect={run(() => store.duplicateResume(active.id))}>
                   <Copy /> Duplicate this resume
