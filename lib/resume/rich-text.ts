@@ -10,18 +10,22 @@ export interface Run {
   href?: string;
 }
 
-const TOKEN = /(\*\*([^*]+?)\*\*)|(\*([^*\s][^*]*?)\*)|(\b_([^_]+?)_\b)|(\[([^\]]+)\]\(([^)\s]+)\))/g;
+/** ***bold italic***, **bold**, *italic*, _italic_, [label](href) */
+const TOKEN =
+  /\*\*\*([^*]+?)\*\*\*|\*\*([^*]+?)\*\*|\*([^*\s][^*]*?)\*|\b_([^_]+?)_\b|\[([^\]]+)\]\(([^)\s]+)\)/g;
 
 export function parseInline(src: string): Run[] {
   const runs: Run[] = [];
   let last = 0;
   for (const m of src.matchAll(TOKEN)) {
     const at = m.index ?? 0;
+    const [, bi, b, i, u, label, href] = m;
     if (at > last) runs.push({ text: src.slice(last, at) });
-    if (m[2] !== undefined) runs.push(...parseInline(m[2]).map((r) => ({ ...r, bold: true })));
-    else if (m[4] !== undefined) runs.push(...parseInline(m[4]).map((r) => ({ ...r, italic: true })));
-    else if (m[6] !== undefined) runs.push(...parseInline(m[6]).map((r) => ({ ...r, italic: true })));
-    else if (m[8] !== undefined) runs.push({ text: m[8], href: toHref(m[9]) });
+    if (bi !== undefined) runs.push(...parseInline(bi).map((r) => ({ ...r, bold: true, italic: true })));
+    else if (b !== undefined) runs.push(...parseInline(b).map((r) => ({ ...r, bold: true })));
+    else if (i !== undefined) runs.push(...parseInline(i).map((r) => ({ ...r, italic: true })));
+    else if (u !== undefined) runs.push(...parseInline(u).map((r) => ({ ...r, italic: true })));
+    else if (label !== undefined) runs.push({ text: label, href: toHref(href) });
     last = at + m[0].length;
   }
   if (last < src.length) runs.push({ text: src.slice(last) });
