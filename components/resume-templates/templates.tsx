@@ -1,6 +1,6 @@
 "use client";
 
-import { ResumeData, ResumeSection, ResumeItem } from "@/lib/types";
+import { ResumeData } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Mail, Phone, MapPin, Globe, Award } from "lucide-react";
 import { LinkedInIcon } from "@/components/ui/linkedin-icon";
@@ -73,26 +73,27 @@ export function ClassicTemplate({ data }: TemplateProps) {
     <div className={cn("p-8 bg-white text-slate-800 h-full", activeFont, sizes.base)}>
       {/* Header */}
       <div
+        data-sec="personal"
         className={cn(
           "border-b-2 border-slate-900 pb-4 mb-5",
           data.headerAlign === "center" && "text-center",
           data.headerAlign === "right" && "text-right"
         )}
       >
-        <h1 className={cn(sizes.title, "uppercase tracking-wide text-slate-900")}>
+        <h1 data-field="name" className={cn(sizes.title, "uppercase tracking-wide text-slate-900")}>
           {data.personalInfo.name || "Your Name"}
         </h1>
         <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 mt-2 text-xs text-slate-600 font-medium">
-          {data.personalInfo.email && <span>{data.personalInfo.email}</span>}
-          {data.personalInfo.phone && <span>• {data.personalInfo.phone}</span>}
-          {data.personalInfo.location && <span>• {data.personalInfo.location}</span>}
+          {data.personalInfo.email && <span data-field="email">{data.personalInfo.email}</span>}
+          {data.personalInfo.phone && <span data-field="phone">• {data.personalInfo.phone}</span>}
+          {data.personalInfo.location && <span data-field="location">• {data.personalInfo.location}</span>}
           {data.personalInfo.linkedin && (
-            <span className="flex items-center gap-1">
+            <span data-field="linkedin" className="flex items-center gap-1">
               • <LinkedInIcon className="h-3 w-3 inline" /> {data.personalInfo.linkedin}
             </span>
           )}
           {data.personalInfo.website && (
-            <span className="flex items-center gap-1">
+            <span data-field="website" className="flex items-center gap-1">
               • <Globe className="h-3 w-3 inline" /> {data.personalInfo.website}
             </span>
           )}
@@ -105,20 +106,20 @@ export function ClassicTemplate({ data }: TemplateProps) {
           <h2 className={cn(sizes.heading, "uppercase border-b pb-1 mb-2")} style={{ borderColor: data.themeColor, color: data.themeColor }}>
             Professional Summary
           </h2>
-          <p className="text-slate-700 leading-relaxed">{data.personalInfo.summary}</p>
+          <p data-field="summary" className="text-slate-700 leading-relaxed">{data.personalInfo.summary}</p>
         </div>
       )}
 
       {/* Dynamic Sections */}
       {activeSections.map((section) => (
-        <div key={section.id} className="mb-6">
+        <div key={section.id} data-sec={section.id} className="mb-6">
           <h2 className={cn(sizes.heading, "uppercase border-b pb-1 mb-2")} style={{ borderColor: data.themeColor, color: data.themeColor }}>
             {section.title}
           </h2>
 
           <div className="space-y-4">
             {section.items.map((item) => (
-              <div key={item.id} className="group">
+              <div key={item.id} data-item={item.id} className="group">
                 <div className="flex justify-between items-baseline font-semibold text-slate-900">
                   <span>{item.title}</span>
                   {(item.startDate || item.endDate) && (
@@ -167,8 +168,8 @@ export function ModernTemplate({ data }: TemplateProps) {
         className="col-span-4 p-6 text-white flex flex-col gap-6" 
         style={{ backgroundColor: data.themeColor }}
       >
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight uppercase border-b border-white/20 pb-2">
+        <div data-sec="personal">
+          <h1 data-field="name" className="text-2xl font-bold tracking-tight uppercase border-b border-white/20 pb-2">
             {data.personalInfo.name || "Your Name"}
           </h1>
         </div>
@@ -177,31 +178,31 @@ export function ModernTemplate({ data }: TemplateProps) {
         <div className="flex flex-col gap-3 text-xs opacity-90">
           <h3 className="font-semibold uppercase tracking-wider text-[11px] border-b border-white/10 pb-1">Contact</h3>
           {data.personalInfo.email && (
-            <div className="flex items-center gap-2 truncate">
+            <div data-field="email" className="flex items-center gap-2 truncate">
               <Mail className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{data.personalInfo.email}</span>
             </div>
           )}
           {data.personalInfo.phone && (
-            <div className="flex items-center gap-2">
+            <div data-field="phone" className="flex items-center gap-2">
               <Phone className="h-3.5 w-3.5 shrink-0" />
               <span>{data.personalInfo.phone}</span>
             </div>
           )}
           {data.personalInfo.location && (
-            <div className="flex items-center gap-2">
+            <div data-field="location" className="flex items-center gap-2">
               <MapPin className="h-3.5 w-3.5 shrink-0" />
               <span>{data.personalInfo.location}</span>
             </div>
           )}
           {data.personalInfo.linkedin && (
-            <div className="flex items-center gap-2 truncate">
+            <div data-field="linkedin" className="flex items-center gap-2 truncate">
               <LinkedInIcon className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{data.personalInfo.linkedin}</span>
             </div>
           )}
           {data.personalInfo.website && (
-            <div className="flex items-center gap-2 truncate">
+            <div data-field="website" className="flex items-center gap-2 truncate">
               <Globe className="h-3.5 w-3.5 shrink-0" />
               <span className="truncate">{data.personalInfo.website}</span>
             </div>
@@ -210,7 +211,7 @@ export function ModernTemplate({ data }: TemplateProps) {
 
         {/* Sidebar dynamic sections */}
         {sidebarSections.map((section) => (
-          <div key={section.id} className="flex flex-col gap-2">
+          <div key={section.id} data-sec={section.id} className="flex flex-col gap-2">
             <h3 className="font-semibold uppercase tracking-wider text-[11px] border-b border-white/10 pb-1">
               {section.title}
             </h3>
@@ -231,7 +232,7 @@ export function ModernTemplate({ data }: TemplateProps) {
             ) : (
               <div className="space-y-3">
                 {section.items.map((item) => (
-                  <div key={item.id} className="text-xs">
+                  <div key={item.id} data-item={item.id} className="text-xs">
                     <p className="font-bold">{item.title}</p>
                     {item.subtitle && <p className="opacity-90">{item.subtitle}</p>}
                     {(item.startDate || item.endDate) && (
@@ -256,20 +257,20 @@ export function ModernTemplate({ data }: TemplateProps) {
             <h2 className={cn(sizes.heading, "uppercase font-bold border-b-2 pb-1.5 mb-3")} style={{ borderColor: data.themeColor, color: data.themeColor }}>
               About Me
             </h2>
-            <p className="text-slate-600 leading-relaxed">{data.personalInfo.summary}</p>
+            <p data-field="summary" className="text-slate-600 leading-relaxed">{data.personalInfo.summary}</p>
           </div>
         )}
 
         {/* Main Content dynamic sections */}
         {mainSections.map((section) => (
-          <div key={section.id}>
+          <div key={section.id} data-sec={section.id}>
             <h2 className={cn(sizes.heading, "uppercase font-bold border-b-2 pb-1.5 mb-3")} style={{ borderColor: data.themeColor, color: data.themeColor }}>
               {section.title}
             </h2>
 
             <div className="space-y-5">
               {section.items.map((item) => (
-                <div key={item.id} className="relative">
+                <div key={item.id} data-item={item.id} className="relative">
                   <div className="flex justify-between items-baseline font-bold text-slate-800">
                     <span>{item.title}</span>
                     {(item.startDate || item.endDate) && (
@@ -310,32 +311,32 @@ export function MinimalTemplate({ data }: TemplateProps) {
   return (
     <div className={cn("p-10 bg-white text-neutral-800 h-full max-w-4xl mx-auto flex flex-col gap-6", activeFont, sizes.base)}>
       {/* Header */}
-      <div className={cn(data.headerAlign === "center" && "text-center", data.headerAlign === "right" && "text-right")}>
-        <h1 className="text-3xl font-semibold tracking-tight text-neutral-900">{data.personalInfo.name || "Your Name"}</h1>
+      <div data-sec="personal" className={cn(data.headerAlign === "center" && "text-center", data.headerAlign === "right" && "text-right")}>
+        <h1 data-field="name" className="text-3xl font-semibold tracking-tight text-neutral-900">{data.personalInfo.name || "Your Name"}</h1>
         <div className="flex flex-wrap gap-x-4 gap-y-1 mt-2 text-xs text-neutral-500 justify-start">
-          {data.personalInfo.email && <span>{data.personalInfo.email}</span>}
-          {data.personalInfo.phone && <span>{data.personalInfo.phone}</span>}
-          {data.personalInfo.location && <span>{data.personalInfo.location}</span>}
-          {data.personalInfo.linkedin && <span>{data.personalInfo.linkedin}</span>}
-          {data.personalInfo.website && <span>{data.personalInfo.website}</span>}
+          {data.personalInfo.email && <span data-field="email">{data.personalInfo.email}</span>}
+          {data.personalInfo.phone && <span data-field="phone">{data.personalInfo.phone}</span>}
+          {data.personalInfo.location && <span data-field="location">{data.personalInfo.location}</span>}
+          {data.personalInfo.linkedin && <span data-field="linkedin">{data.personalInfo.linkedin}</span>}
+          {data.personalInfo.website && <span data-field="website">{data.personalInfo.website}</span>}
         </div>
       </div>
 
       {/* Summary */}
       {data.personalInfo.summary && (
-        <p className="text-neutral-600 leading-relaxed border-t border-neutral-100 pt-4">{data.personalInfo.summary}</p>
+        <p data-field="summary" className="text-neutral-600 leading-relaxed border-t border-neutral-100 pt-4">{data.personalInfo.summary}</p>
       )}
 
       {/* Dynamic Sections */}
       {activeSections.map((section) => (
-        <div key={section.id} className="border-t border-neutral-100 pt-4">
+        <div key={section.id} data-sec={section.id} className="border-t border-neutral-100 pt-4">
           <h2 className="text-xs uppercase tracking-wider font-semibold text-neutral-400 mb-3">
             {section.title}
           </h2>
 
           <div className="space-y-4">
             {section.items.map((item) => (
-              <div key={item.id}>
+              <div key={item.id} data-item={item.id}>
                 <div className="flex justify-between items-baseline font-medium text-neutral-900">
                   <div className="flex items-center gap-1.5">
                     <span>{item.title}</span>
@@ -377,14 +378,14 @@ export function ProfessionalTemplate({ data }: TemplateProps) {
   return (
     <div className={cn("bg-white text-slate-800 h-full flex flex-col", activeFont, sizes.base)}>
       {/* Top Banner */}
-      <div className="bg-slate-900 text-white p-8">
-        <h1 className="text-3xl font-bold uppercase tracking-wide">{data.personalInfo.name || "Your Name"}</h1>
+      <div data-sec="personal" className="bg-slate-900 text-white p-8">
+        <h1 data-field="name" className="text-3xl font-bold uppercase tracking-wide">{data.personalInfo.name || "Your Name"}</h1>
         <div className="flex flex-wrap gap-x-6 gap-y-1.5 mt-3 text-xs opacity-90">
-          {data.personalInfo.email && <span className="flex items-center gap-1"><Mail className="h-3 w-3 text-slate-400" /> {data.personalInfo.email}</span>}
-          {data.personalInfo.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3 text-slate-400" /> {data.personalInfo.phone}</span>}
-          {data.personalInfo.location && <span className="flex items-center gap-1"><MapPin className="h-3 w-3 text-slate-400" /> {data.personalInfo.location}</span>}
-          {data.personalInfo.linkedin && <span className="flex items-center gap-1"><LinkedInIcon className="h-3 w-3 text-slate-400" /> {data.personalInfo.linkedin}</span>}
-          {data.personalInfo.website && <span className="flex items-center gap-1"><Globe className="h-3 w-3 text-slate-400" /> {data.personalInfo.website}</span>}
+          {data.personalInfo.email && <span data-field="email" className="flex items-center gap-1"><Mail className="h-3 w-3 text-slate-400" /> {data.personalInfo.email}</span>}
+          {data.personalInfo.phone && <span data-field="phone" className="flex items-center gap-1"><Phone className="h-3 w-3 text-slate-400" /> {data.personalInfo.phone}</span>}
+          {data.personalInfo.location && <span data-field="location" className="flex items-center gap-1"><MapPin className="h-3 w-3 text-slate-400" /> {data.personalInfo.location}</span>}
+          {data.personalInfo.linkedin && <span data-field="linkedin" className="flex items-center gap-1"><LinkedInIcon className="h-3 w-3 text-slate-400" /> {data.personalInfo.linkedin}</span>}
+          {data.personalInfo.website && <span data-field="website" className="flex items-center gap-1"><Globe className="h-3 w-3 text-slate-400" /> {data.personalInfo.website}</span>}
         </div>
       </div>
 
@@ -398,13 +399,13 @@ export function ProfessionalTemplate({ data }: TemplateProps) {
             >
               Professional Summary
             </h2>
-            <p className="text-slate-600 leading-relaxed">{data.personalInfo.summary}</p>
+            <p data-field="summary" className="text-slate-600 leading-relaxed">{data.personalInfo.summary}</p>
           </div>
         )}
 
         {/* Dynamic Sections */}
         {activeSections.map((section) => (
-          <div key={section.id}>
+          <div key={section.id} data-sec={section.id}>
             <h2 
               className={cn(sizes.heading, "uppercase font-bold border-l-4 pl-2 mb-3")} 
               style={{ borderLeftColor: data.themeColor }}
@@ -414,7 +415,7 @@ export function ProfessionalTemplate({ data }: TemplateProps) {
 
             <div className="space-y-4">
               {section.items.map((item) => (
-                <div key={item.id}>
+                <div key={item.id} data-item={item.id}>
                   <div className="flex justify-between items-baseline font-bold text-slate-800">
                     <span>{item.title}</span>
                     {(item.startDate || item.endDate) && (
@@ -486,31 +487,31 @@ export function CreativeTemplate({ data }: TemplateProps) {
         {/* Contact details */}
         <div className="w-full flex flex-col gap-3 text-xs bg-black/10 p-3.5 rounded-lg border border-white/10 mt-2">
           {data.personalInfo.email && (
-            <div className="flex items-center gap-2 truncate">
+            <div data-field="email" className="flex items-center gap-2 truncate">
               <Mail className="h-3.5 w-3.5 shrink-0 text-white/80" />
               <span className="truncate">{data.personalInfo.email}</span>
             </div>
           )}
           {data.personalInfo.phone && (
-            <div className="flex items-center gap-2">
+            <div data-field="phone" className="flex items-center gap-2">
               <Phone className="h-3.5 w-3.5 shrink-0 text-white/80" />
               <span>{data.personalInfo.phone}</span>
             </div>
           )}
           {data.personalInfo.location && (
-            <div className="flex items-center gap-2">
+            <div data-field="location" className="flex items-center gap-2">
               <MapPin className="h-3.5 w-3.5 shrink-0 text-white/80" />
               <span>{data.personalInfo.location}</span>
             </div>
           )}
           {data.personalInfo.linkedin && (
-            <div className="flex items-center gap-2 truncate">
+            <div data-field="linkedin" className="flex items-center gap-2 truncate">
               <LinkedInIcon className="h-3.5 w-3.5 shrink-0 text-white/80" />
               <span className="truncate">{data.personalInfo.linkedin}</span>
             </div>
           )}
           {data.personalInfo.website && (
-            <div className="flex items-center gap-2 truncate">
+            <div data-field="website" className="flex items-center gap-2 truncate">
               <Globe className="h-3.5 w-3.5 shrink-0 text-white/80" />
               <span className="truncate">{data.personalInfo.website}</span>
             </div>
@@ -519,7 +520,7 @@ export function CreativeTemplate({ data }: TemplateProps) {
 
         {/* Dynamic Sidebar Sections */}
         {sidebarSections.map((section) => (
-          <div key={section.id} className="w-full flex flex-col gap-2">
+          <div key={section.id} data-sec={section.id} className="w-full flex flex-col gap-2">
             <h3 className="font-bold uppercase tracking-wider text-[11px] text-white/90 border-b border-white/20 pb-1 mt-2">
               {section.title}
             </h3>
@@ -535,7 +536,7 @@ export function CreativeTemplate({ data }: TemplateProps) {
             ) : (
               <div className="space-y-2">
                 {section.items.map((item) => (
-                  <div key={item.id} className="text-xs">
+                  <div key={item.id} data-item={item.id} className="text-xs">
                     <p className="font-bold flex items-center gap-1.5">
                       <Award className="h-3 w-3 text-white/80" /> {item.title}
                     </p>
@@ -551,23 +552,23 @@ export function CreativeTemplate({ data }: TemplateProps) {
 
       {/* Main panel */}
       <div className="col-span-8 p-8 bg-white flex flex-col gap-6">
-        <div>
-          <h1 className="text-3xl font-extrabold text-slate-900 tracking-tight">{data.personalInfo.name || "Your Name"}</h1>
+        <div data-sec="personal">
+          <h1 data-field="name" className="text-3xl font-extrabold text-slate-900 tracking-tight">{data.personalInfo.name || "Your Name"}</h1>
           {data.personalInfo.summary && (
-            <p className="text-slate-600 mt-3.5 leading-relaxed">{data.personalInfo.summary}</p>
+            <p data-field="summary" className="text-slate-600 mt-3.5 leading-relaxed">{data.personalInfo.summary}</p>
           )}
         </div>
 
         {/* Dynamic Main Sections */}
         {mainSections.map((section) => (
-          <div key={section.id}>
+          <div key={section.id} data-sec={section.id}>
             <h2 className="text-xs font-bold uppercase tracking-wider text-indigo-600 mb-3" style={{ color: data.themeColor }}>
               {section.title}
             </h2>
 
             <div className="space-y-4 border-l border-slate-100 pl-4 ml-1">
               {section.items.map((item) => (
-                <div key={item.id} className="relative group">
+                <div key={item.id} data-item={item.id} className="relative group">
                   {/* Custom Dot Indicator */}
                   <div 
                     className="absolute left-[21.5px] top-1.5 h-2 w-2 rounded-full border border-white shadow-sm"
@@ -615,32 +616,32 @@ export function CompactTemplate({ data }: TemplateProps) {
   return (
     <div className={cn("p-5 bg-white text-slate-800 h-full max-w-4xl mx-auto flex flex-col gap-3.5", activeFont, sizes.base)}>
       {/* Compact Header */}
-      <div className="flex justify-between items-start border-b pb-2 border-slate-200">
+      <div data-sec="personal" className="flex justify-between items-start border-b pb-2 border-slate-200">
         <div>
-          <h1 className="text-xl font-bold text-slate-900 uppercase tracking-tight">{data.personalInfo.name || "Your Name"}</h1>
+          <h1 data-field="name" className="text-xl font-bold text-slate-900 uppercase tracking-tight">{data.personalInfo.name || "Your Name"}</h1>
           {data.personalInfo.summary && (
-            <p className="text-[11px] text-slate-600 leading-tight mt-1 max-w-xl">{data.personalInfo.summary}</p>
+            <p data-field="summary" className="text-[11px] text-slate-600 leading-tight mt-1 max-w-xl">{data.personalInfo.summary}</p>
           )}
         </div>
         <div className="flex flex-col text-right text-[10px] text-slate-500 gap-0.5 shrink-0">
-          {data.personalInfo.email && <span>{data.personalInfo.email}</span>}
-          {data.personalInfo.phone && <span>{data.personalInfo.phone}</span>}
-          {data.personalInfo.location && <span>{data.personalInfo.location}</span>}
-          {data.personalInfo.linkedin && <span>{data.personalInfo.linkedin}</span>}
-          {data.personalInfo.website && <span>{data.personalInfo.website}</span>}
+          {data.personalInfo.email && <span data-field="email">{data.personalInfo.email}</span>}
+          {data.personalInfo.phone && <span data-field="phone">{data.personalInfo.phone}</span>}
+          {data.personalInfo.location && <span data-field="location">{data.personalInfo.location}</span>}
+          {data.personalInfo.linkedin && <span data-field="linkedin">{data.personalInfo.linkedin}</span>}
+          {data.personalInfo.website && <span data-field="website">{data.personalInfo.website}</span>}
         </div>
       </div>
 
       {/* Dynamic Sections */}
       {activeSections.map((section) => (
-        <div key={section.id}>
+        <div key={section.id} data-sec={section.id}>
           <h2 className="text-[11px] font-bold uppercase tracking-wider border-b pb-0.5 mb-1.5" style={{ borderColor: data.themeColor, color: data.themeColor }}>
             {section.title}
           </h2>
 
           <div className="space-y-2">
             {section.items.map((item) => (
-              <div key={item.id} className="text-[11px]">
+              <div key={item.id} data-item={item.id} className="text-[11px]">
                 <div className="flex justify-between items-baseline font-bold text-slate-900 leading-none">
                   <div className="flex items-center gap-1">
                     <span>{item.title}</span>
