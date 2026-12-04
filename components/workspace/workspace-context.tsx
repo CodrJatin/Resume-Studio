@@ -1,0 +1,172 @@
+"use client";
+
+import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { pdf } from "@react-pdf/renderer";
+import { toast } from "sonner";
+
+import { ResumePDF } from "@/components/pdf/resume-pdf";
+import { useResumeStore } from "@/lib/hooks/use-resume-store";
+
+export type EditorTab = "content" | "design";
+export type MobileView = "edit" | "preview";
+
+export interface ConfirmOptions {
+  title: string;
+  description: string;
+  confirmText?: string;
+  destructive?: boolean;
+  onConfirm: () => void;
+}
+
+export interface JumpRequest {
+  section: string;
+  /** Optional "item:<id>" or "field:<name>" inside the section. */
+  target?: string;
+  nonce: number;
+}
+
+interface WorkspaceContextType {
+  tab: EditorTab;
+  setTab: (tab: EditorTab) => void;
+  mobileView: MobileView;
+  setMobileView: (view: MobileView) => void;
+
+  zoom: number;
+  /** User-driven zoom: stops auto-fitting the page to the panel. */
+  setZoom: (zoom: number) => void;
+  /** Zoom applied by fitting; keeps auto-fit on. */
+  applyFitZoom: (zoom: number) => void;
+  autoFit: boolean;
+  fitNonce: number;
+  requestFit: () => void;
+
+  /**
+   * The editor element under the pointer or focus, lit on the page.
+   * Keys: "sec:<sectionId>", "item:<itemId>", "field:<personalField>".
+   */
+  lit: string | null;
+  setLit: (key: string | null) => void;
+  /** Ask the editor to open and scroll to a section, entry or field (clicked on the page). */
+  jump: JumpRequest | null;
+  jumpTo: (section: string, target?: string) => void;
+
+  commandOpen: boolean;
+  setCommandOpen: (open: boolean) => void;
+  profileOpen: boolean;
+  setProfileOpen: (open: boolean) => void;
+  addSectionOpen: boolean;
+  setAddSectionOpen: (open: boolean) => void;
+
+  confirm: ConfirmOptions | null;
+  askConfirm: (options: ConfirmOptions) => void;
+  closeConfirm: () => void;
+
+  isDownloading: boolean;
+  downloadPdf: () => Promise<void>;
+  printResume: () => void;
+}
+
+const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefined);
+
+export const ZOOM_MIN = 0.4;
+export const ZOOM_MAX = 2;
+
+export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
+  const { activeResume } = useResumeStore();
+
+  const [tab, setTab] = useState<EditorTab>("content");
+  const [mobileView, setMobileView] = useState<MobileView>("edit");
+  const [zoom, setZoomState] = useState(1);
+  const [fitNonce, setFitNonce] = useState(1);
+  const [autoFit, setAutoFit] = useState(true);
+  const [lit, setLit] = useState<string | null>(null);
+  const [jump, setJump] = useState<JumpRequest | null>(null);
+  const [commandOpen, setCommandOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [addSectionOpen, setAddSectionOpen] = useState(false);
+  const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+
+  const clampZoom = (z: number) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(z * 100) / 100));
+  const setZoom = useCallback((z: number) => {
+    setAutoFit(false);
+    setZoomState(clampZoom(z));
+  }, []);
+  const applyFitZoom = useCallback((z: number) => setZoomState(clampZoom(z)), []);
+  const requestFit = useCallback(() => {
+    setAutoFit(true);
+    setFitNonce((n) => n + 1);
+  }, []);
+
+  const jumpTo = useCallback((section: string, target?: string) => {
+    setTab("content");
+    setMobileView("edit");
+    setJump({ section, target, nonce: Date.now() });
+  }, []);
+
+  const downloadPdf = useCallback(async () => {
+    if (!activeResume || isDownloading) return;
+    try {
+      setIsDownloading(true);
+      toast.loading("Generating PDF…", { id: "pdf-gen" });
+      const blob = await pdf(<ResumePDF data={activeResume} />).toBlob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${activeResume.title.replace(/[^a-z0-9]+/gi, "_") || "resume"}.pdf`;
+      a.click();
+      URL.revokeObjectURL(url);
+      toast.success("PDF downloaded", { id: "pdf-gen" });
+    } catch {
+      toast.error("PDF generation failed. Try again.", { id: "pdf-gen" });
+    } finally {
+      setIsDownloading(false);
+    }
+  }, [activeResume, isDownloading]);
+
+  const printResume = useCallback(() => {
+    setLit(null);
+    // Let the highlight clear before the print snapshot.
+    requestAnimationFrame(() => window.print());
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      tab,
+      setTab,
+      mobileView,
+      setMobileView,
+      zoom,
+      setZoom,
+      applyFitZoom,
+      autoFit,
+      fitNonce,
+      requestFit,
+      lit,
+      setLit,
+      jump,
+      jumpTo,
+      commandOpen,
+      setCommandOpen,
+      profileOpen,
+      setProfileOpen,
+      addSectionOpen,
+      setAddSectionOpen,
+      confirm,
+      askConfirm: setConfirm,
+      closeConfirm: () => setConfirm(null),
+      isDownloading,
+      downloadPdf,
+      printResume,
+    }),
+    [tab, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, confirm, isDownloading, downloadPdf, printResume]
+  );
+
+  return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
+}
+
+export function useWorkspace() {
+  const ctx = useContext(WorkspaceContext);
+  if (!ctx) throw new Error("useWorkspace must be used within a WorkspaceProvider");
+  return ctx;
+}

@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
+
 import { ThemeProvider } from "@/components/theme-provider";
-import { AuthProvider } from "@/lib/hooks/use-auth";
-import { Toaster } from "@/components/toaster";
-import { Inter } from "next/font/google";
+import { ResumeStoreProvider } from "@/lib/hooks/use-resume-store";
+import { Toaster } from "@/components/ui/sonner";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { cn } from "@/lib/utils";
 import "./globals.css";
 
-const inter = Inter({
-  subsets: ["latin"],
-  display: "swap",
-});
+const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
   title: "Resume Studio",
@@ -24,19 +25,14 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className="h-full antialiased"
+      className={cn("h-full antialiased", geistSans.variable, geistMono.variable)}
     >
-      <body className={`${inter.className} min-h-full flex flex-col`}>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <AuthProvider>
-            {children}
-          </AuthProvider>
-          <Toaster />
+      <body className="min-h-full font-sans">
+        <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+          <ResumeStoreProvider>
+            <TooltipProvider delayDuration={300}>{children}</TooltipProvider>
+          </ResumeStoreProvider>
+          <Toaster position="bottom-right" />
         </ThemeProvider>
       </body>
     </html>

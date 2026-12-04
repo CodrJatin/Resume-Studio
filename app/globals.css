@@ -1,54 +1,85 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Resume Studio — a drafting table.
+ * Graphite neutrals for the chrome; the only colour comes from the open
+ * resume's own accent (--brand, set at runtime on <html>).
+ */
 :root {
-  --background: #f8fafc;
-  --foreground: #1c1917;
+  --brand: #111114;
+  --brand-foreground: #ffffff;
+
+  --background: #ffffff;
+  --foreground: #111114;
   --card: #ffffff;
-  --card-foreground: #1c1917;
+  --card-foreground: #111114;
   --popover: #ffffff;
-  --popover-foreground: #1c1917;
-  
-  /* Wire up active dynamic themeColor from color picker, fallback to black */
-  --primary: var(--theme-color, #000000);
-  --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #1c1917;
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
-  --accent-foreground: #1c1917;
-  --destructive: #ef4444;
+  --popover-foreground: #111114;
+  --primary: #111114;
+  --primary-foreground: #fafafa;
+  --secondary: #f1f1f3;
+  --secondary-foreground: #111114;
+  --muted: #f1f1f3;
+  --muted-foreground: #66666f;
+  --accent: #f1f1f3;
+  --accent-foreground: #111114;
+  --destructive: #dc2626;
   --destructive-foreground: #ffffff;
-  --border: #e4e4e7;
-  --input: #f4f4f5;
-  --ring: var(--theme-color, #000000);
-  --radius: 0.375rem;
-  
-  /* Link lines/active states match the themeColor, fallback to lime green */
-  --highlight: var(--theme-color, #84cc16);
+  --border: #e4e4e8;
+  --input: #e1e1e6;
+  --ring: var(--brand);
+  --radius: 0.625rem;
+
+  --canvas: #e9e9ec;
+  --canvas-dot: #cdcdd3;
+
+  --sidebar: #f6f6f7;
+  --sidebar-foreground: #111114;
+  --sidebar-primary: #111114;
+  --sidebar-primary-foreground: #fafafa;
+  --sidebar-accent: #ebebee;
+  --sidebar-accent-foreground: #111114;
+  --sidebar-border: #e4e4e8;
+  --sidebar-ring: var(--brand);
 }
 
 .dark {
-  --background: #09090b;
-  --foreground: #f4f4f5;
-  --card: #18181b;
-  --card-foreground: #f4f4f5;
+  --brand: #ededf0;
+  --brand-foreground: #111114;
+
+  --background: #121214;
+  --foreground: #ededf0;
+  --card: #121214;
+  --card-foreground: #ededf0;
   --popover: #18181b;
-  --popover-foreground: #f4f4f5;
-  --primary: var(--theme-color, #ffffff);
-  --primary-foreground: #09090b;
-  --secondary: #27272a;
-  --secondary-foreground: #f4f4f5;
-  --muted: #27272a;
-  --muted-foreground: #a1a1aa;
-  --accent: #27272a;
-  --accent-foreground: #f4f4f5;
-  --destructive: #7f1d1d;
-  --destructive-foreground: #f4f4f5;
-  --border: #27272a;
-  --input: #202023;
-  --ring: var(--theme-color, #ffffff);
-  --highlight: var(--theme-color, #a3e635);
+  --popover-foreground: #ededf0;
+  --primary: #ededf0;
+  --primary-foreground: #121214;
+  --secondary: #1d1d21;
+  --secondary-foreground: #ededf0;
+  --muted: #1b1b1f;
+  --muted-foreground: #8f8f9a;
+  --accent: #1e1e22;
+  --accent-foreground: #ededf0;
+  --destructive: #f87171;
+  --destructive-foreground: #111114;
+  --border: #26262b;
+  --input: #2c2c32;
+
+  --canvas: #08080a;
+  --canvas-dot: #1e1e23;
+
+  --sidebar: #0b0b0d;
+  --sidebar-foreground: #ededf0;
+  --sidebar-primary: #ededf0;
+  --sidebar-primary-foreground: #121214;
+  --sidebar-accent: #1a1a1e;
+  --sidebar-accent-foreground: #ededf0;
+  --sidebar-border: #222227;
 }
 
 @theme inline {
@@ -71,102 +102,128 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-highlight: var(--highlight);
-  --radius-xl: var(--radius);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-brand: var(--brand);
+  --color-brand-foreground: var(--brand-foreground);
+  --color-canvas: var(--canvas);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-heading: var(--font-sans);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans), sans-serif;
-  overflow-x: hidden;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+  html {
+    @apply font-sans;
+  }
+  body {
+    @apply bg-sidebar text-foreground antialiased;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--brand) 26%, transparent);
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
-/* Custom tracked monospaced labels */
-.form-label {
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--muted-foreground);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  font-family: var(--font-mono), monospace;
+/* The dotted cutting mat behind the page */
+.mat {
+  background-color: var(--canvas);
+  background-image: radial-gradient(var(--canvas-dot) 1px, transparent 1.2px);
+  background-size: 18px 18px;
 }
 
-/* Form inputs styling - slightly larger margins/paddings */
-input[type="text"],
-input[type="email"],
-input[type="password"],
-textarea,
-select {
-  background-color: var(--input) !important;
-  border: 1px solid var(--border) !important;
-  color: var(--foreground) !important;
-  border-radius: var(--radius) !important;
-  outline: none !important;
-  padding-top: 0.6rem;
-  padding-bottom: 0.6rem;
-  padding-left: 0.85rem;
-  padding-right: 0.85rem;
-  font-size: 0.8rem !important; /* Slightly larger text size */
-  transition: all 150ms !important;
+/* The A4 sheet always renders in light ink, even in dark mode */
+.paper {
+  color-scheme: light;
+  --muted-foreground: #71717a;
+  --border: #e4e4e7;
 }
 
-input[type="text"]:focus,
-input[type="email"]:focus,
-textarea:focus,
-select:focus {
-  background-color: var(--card) !important;
-  border-color: var(--ring) !important;
-  box-shadow: 0 0 0 1px var(--ring) !important;
+/* Linked highlighting between the editor and the page.
+   Sections, entries and personal fields are all targets; the innermost one wins. */
+.paper :is([data-sec], [data-item], [data-field]) {
+  position: relative;
+  cursor: pointer;
+  outline: 1.5px solid transparent;
+  outline-offset: 3px;
+  border-radius: 3px;
+  transition: outline-color 140ms ease-out, background-color 140ms ease-out;
+}
+.paper [data-sec] {
+  outline-width: 2px;
+  outline-offset: 5px;
+}
+.paper :is([data-sec], [data-item], [data-field]):hover:not(:has(:is([data-item], [data-field]):hover)) {
+  outline-color: color-mix(in oklab, var(--paper-accent) 40%, transparent);
+}
+.paper :is([data-sec], [data-item], [data-field])[data-lit="true"] {
+  outline-color: var(--paper-accent);
+  background-color: color-mix(in oklab, var(--paper-accent) 7%, transparent);
 }
 
-/* Custom button classes matching screenshots - slightly larger */
-.btn-primary {
-  background-color: var(--primary) !important;
-  color: var(--primary-foreground) !important;
-  font-weight: 700 !important;
-  border-radius: var(--radius) !important;
-  border: 1px solid var(--primary) !important;
-  padding: 0.65rem 1.25rem !important; /* Increased padding */
-  font-size: 0.8rem !important;
-  transition: all 150ms !important;
+/* On accent-filled sidebars and banners, the accent outline would vanish: use white */
+.paper .text-white :is([data-sec], [data-item], [data-field]):hover,
+.paper .text-white:is([data-sec], [data-item], [data-field]):hover {
+  outline-color: rgb(255 255 255 / 0.5);
+}
+.paper .text-white :is([data-sec], [data-item], [data-field])[data-lit="true"],
+.paper .text-white:is([data-sec], [data-item], [data-field])[data-lit="true"] {
+  outline-color: #fff;
+  background-color: rgb(255 255 255 / 0.12);
 }
 
-.btn-primary:hover {
-  opacity: 0.9 !important;
+@media (prefers-reduced-motion: reduce) {
+  .paper :is([data-sec], [data-item], [data-field]) {
+    transition: none;
+  }
 }
 
-.btn-secondary {
-  background-color: var(--card) !important;
-  color: var(--foreground) !important;
-  border: 1px solid var(--border) !important;
-  font-weight: 700 !important;
-  border-radius: var(--radius) !important;
-  padding: 0.65rem 1.25rem !important; /* Increased padding */
-  font-size: 0.8rem !important;
-  transition: all 150ms !important;
+/* Print only the resume page, at true A4 size */
+#resume-print {
+  display: none;
 }
-
-.btn-secondary:hover {
-  background-color: var(--muted) !important;
-}
-
-/* Custom Scrollbar Styles for Left Pane */
-.custom-scrollbar::-webkit-scrollbar {
-  width: 6px;
-}
-
-.custom-scrollbar::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
-  border-radius: 9999px;
-}
-
-.dark .custom-scrollbar::-webkit-scrollbar-thumb {
-  background: #3f3f46;
+@media print {
+  @page {
+    size: A4;
+    margin: 0;
+  }
+  html,
+  body {
+    background: #fff !important;
+  }
+  body > *:not(#resume-print) {
+    display: none !important;
+  }
+  #resume-print {
+    display: block;
+    width: 210mm;
+    background: #fff;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  #resume-print :is([data-sec], [data-item], [data-field]) {
+    outline: none !important;
+    background: none !important;
+  }
 }
