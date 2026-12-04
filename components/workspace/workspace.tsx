@@ -16,10 +16,12 @@ import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { chromeAccent } from "@/lib/accent";
 import { SectionType } from "@/lib/types";
 import { newSection } from "@/lib/resume/sections";
-import { AppSidebar, BrandMark } from "./app-sidebar";
+import { AppSidebar } from "./app-sidebar";
+import { BrandMark } from "./brand-mark";
 import { CommandMenu } from "./command-menu";
 import { ConfirmDialog } from "./confirm-dialog";
 import { ProfileSheet } from "./profile-sheet";
+import { ShareDialog } from "./share-dialog";
 import { WorkspaceProvider, useWorkspace, type MobileView } from "./workspace-context";
 
 const WIDE_QUERY = "(min-width: 1024px)";
@@ -179,6 +181,7 @@ function Studio() {
       <CommandMenu />
       <ProfileSheet />
       <ConfirmDialog />
+      <ShareDialog />
       <AddSectionDialog open={ws.addSectionOpen} onOpenChange={ws.setAddSectionOpen} existing={resume?.sections.map((s) => s.type) ?? []} onAdd={addSection} />
     </>
   );

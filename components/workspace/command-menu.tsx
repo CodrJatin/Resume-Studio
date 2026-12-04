@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { useTheme } from "next-themes";
+import { toast } from "sonner";
 import {
   Copy,
   Download,
@@ -11,6 +12,8 @@ import {
   HardDriveDownload,
   LayoutList,
   LayoutTemplate,
+  Link2,
+  ClipboardCopy,
   ListChecks,
   Monitor,
   Moon,
@@ -40,6 +43,7 @@ import { useSidebar } from "@/components/ui/sidebar";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { TEMPLATES } from "@/lib/resume/design";
 import { downloadJSON } from "@/lib/backup";
+import { resumeAsText } from "@/lib/resume/plain-text";
 import { ResumeChip } from "./template-thumb";
 import { useWorkspace } from "./workspace-context";
 
@@ -100,6 +104,20 @@ export function CommandMenu() {
                 <CommandItem onSelect={run(ws.printResume)}>
                   <Printer /> Print
                   <CommandShortcut>Ctrl P</CommandShortcut>
+                </CommandItem>
+                <CommandItem onSelect={run(() => ws.setShareOpen(true))} keywords={["link", "send", "url"]}>
+                  <Link2 /> Share link…
+                </CommandItem>
+                <CommandItem
+                  keywords={["clipboard", "text", "paste", "form"]}
+                  onSelect={run(() =>
+                    navigator.clipboard
+                      .writeText(resumeAsText(active, "plain"))
+                      .then(() => toast.success("Copied as plain text"))
+                      .catch(() => toast.error("Couldn’t reach the clipboard"))
+                  )}
+                >
+                  <ClipboardCopy /> Copy as plain text
                 </CommandItem>
                 {store.canUndo && (
                   <CommandItem onSelect={run(store.undo)}>

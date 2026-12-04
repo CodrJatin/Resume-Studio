@@ -76,6 +76,12 @@ export const PAGE_SIZES: Record<PageSize, { label: string; w: number; h: number;
 /** CSS pixels per PDF point. */
 export const PX_PER_PT = 96 / 72;
 
+/** The page in CSS pixels. */
+export function pagePx(r: { pageSize: PageSize }) {
+  const p = PAGE_SIZES[r.pageSize] ?? PAGE_SIZES.a4;
+  return { w: p.w * PX_PER_PT, h: p.h * PX_PER_PT, label: p.label, css: p.css };
+}
+
 /* ─── Layout knobs and their ranges ──────────────────────────────────────── */
 export const LIMITS = {
   fontSize: { min: 8, max: 12.5, step: 0.5 },

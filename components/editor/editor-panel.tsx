@@ -1,7 +1,8 @@
 "use client";
 
 import { useDeferredValue, useMemo } from "react";
-import { Copy, Ellipsis, FileJson, ListChecks, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
+import { ClipboardCopy, Copy, Download, Ellipsis, FileDown, FileJson, FileText, Hash, Link2, ListChecks, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,9 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useWorkspace, type EditorTab } from "@/components/workspace/workspace-context";
@@ -23,6 +27,8 @@ import { DesignTab } from "./design-tab";
 import { HistoryControls } from "./history-controls";
 import { ReviewTab } from "./review-tab";
 import { reviewResume } from "@/lib/resume/review";
+import { toJsonResume } from "@/lib/resume/json-resume";
+import { downloadText, resumeAsText } from "@/lib/resume/plain-text";
 
 export function EditorPanel({ resume }: { resume: ResumeData }) {
   const store = useResumeStore();
@@ -38,6 +44,16 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
     const { counts } = reviewResume(deferred, pageCount);
     return counts.fix + counts.improve;
   }, [deferred, pageCount]);
+
+  const name = slug(resume.title);
+  const copyText = async () => {
+    try {
+      await navigator.clipboard.writeText(resumeAsText(resume, "plain"));
+      toast.success("Copied as plain text", { description: "Ready to paste into an application form." });
+    } catch {
+      toast.error("Couldn’t reach the clipboard. Try Export → Plain text instead.");
+    }
+  };
 
   const focusTitle = () => {
     const el = document.getElementById("doc-title") as HTMLInputElement | null;
@@ -78,9 +94,45 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
             <DropdownMenuItem onSelect={() => store.duplicateResume(resume.id)}>
               <Copy /> Duplicate
             </DropdownMenuItem>
-            <DropdownMenuItem onSelect={() => downloadJSON(slug(resume.title), resume)}>
-              <FileJson /> Export as JSON
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => ws.setShareOpen(true)}>
+              <Link2 /> Share link…
             </DropdownMenuItem>
+            <DropdownMenuItem onSelect={copyText}>
+              <ClipboardCopy /> Copy as plain text
+            </DropdownMenuItem>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger>
+                <Download /> Export
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent className="w-56">
+                <DropdownMenuItem onSelect={ws.downloadPdf}>
+                  <FileDown /> PDF
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => downloadText(`${name}.md`, resumeAsText(resume, "markdown"), "text/markdown")}>
+                  <Hash /> Markdown
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => downloadText(`${name}.txt`, resumeAsText(resume, "plain"))}>
+                  <FileText /> Plain text
+                </DropdownMenuItem>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onSelect={() => downloadJSON(`${name}.resume`, toJsonResume(resume))}>
+                  <FileJson />
+                  <span className="flex flex-col">
+                    JSON Resume
+                    <span className="text-xs text-muted-foreground">For jsonresume.org tools</span>
+                  </span>
+                </DropdownMenuItem>
+                <DropdownMenuItem onSelect={() => downloadJSON(name, resume)}>
+                  <FileJson />
+                  <span className="flex flex-col">
+                    Resume Studio file
+                    <span className="text-xs text-muted-foreground">Design included, to import later</span>
+                  </span>
+                </DropdownMenuItem>
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
               onSelect={() =>
                 ws.askConfirm({

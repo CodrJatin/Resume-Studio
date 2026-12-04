@@ -60,6 +60,8 @@ interface WorkspaceContextType {
   setAddSectionOpen: (open: boolean) => void;
   historyOpen: boolean;
   setHistoryOpen: (open: boolean) => void;
+  shareOpen: boolean;
+  setShareOpen: (open: boolean) => void;
 
   confirm: ConfirmOptions | null;
   askConfirm: (options: ConfirmOptions) => void;
@@ -97,6 +99,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [profileOpen, setProfileOpen] = useState(false);
   const [addSectionOpen, setAddSectionOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isFitting, setIsFitting] = useState(false);
@@ -199,6 +202,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setAddSectionOpen,
       historyOpen,
       setHistoryOpen,
+      shareOpen,
+      setShareOpen,
       confirm,
       askConfirm: setConfirm,
       closeConfirm: () => setConfirm(null),
@@ -210,7 +215,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       isFitting,
       printResume,
     }),
-    [tab, reviewView, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
+    [tab, reviewView, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, shareOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan, Shrink } from "lucide-react";
+import { Download, Link2, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan, Shrink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -11,16 +11,12 @@ import { ResumeHtml } from "@/components/resume/resume-html";
 import { useWorkspace, ZOOM_MAX, ZOOM_MIN } from "@/components/workspace/workspace-context";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { ResumeData } from "@/lib/types";
-import { PAGE_SIZES, PX_PER_PT } from "@/lib/resume/design";
+import { pagePx } from "@/lib/resume/design";
 import { cn } from "@/lib/utils";
 
 const STAGE_PAD = 32;
 
 /** Page size in CSS pixels. */
-export function pagePx(r: ResumeData) {
-  const p = PAGE_SIZES[r.pageSize] ?? PAGE_SIZES.a4;
-  return { w: p.w * PX_PER_PT, h: p.h * PX_PER_PT, label: p.label, css: p.css };
-}
 
 const HL_SELECTOR = "[data-item], [data-field], [data-sec]";
 /** The highlight key of a marked page element (matches data-hl in the editor). */
@@ -171,6 +167,9 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
         </IconAction>
         <IconAction label="Print" onClick={ws.printResume}>
           <Printer />
+        </IconAction>
+        <IconAction label="Share link" onClick={() => ws.setShareOpen(true)}>
+          <Link2 />
         </IconAction>
         <Button onClick={ws.downloadPdf} disabled={ws.isDownloading} className="gap-1.5">
           {ws.isDownloading ? <LoaderCircle className="animate-spin" /> : <Download />}

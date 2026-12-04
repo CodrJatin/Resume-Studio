@@ -48,7 +48,10 @@ import { Button } from "@/components/ui/button";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { templateDef } from "@/lib/resume/design";
 import { downloadJSON, readJSONFile, slug } from "@/lib/backup";
+import { fromJsonResume, isJsonResume } from "@/lib/resume/json-resume";
+import { normalizeResume } from "@/lib/resume/normalize";
 import { cn } from "@/lib/utils";
+import { BrandMark } from "./brand-mark";
 import { ResumeChip } from "./template-thumb";
 import { useWorkspace } from "./workspace-context";
 
@@ -57,18 +60,6 @@ function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
     <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden {...props}>
       <path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12" />
     </svg>
-  );
-}
-
-export function BrandMark({ className }: { className?: string }) {
-  return (
-    <span aria-hidden className={cn("relative grid size-7 shrink-0 place-items-center rounded-[7px] bg-foreground", className)}>
-      <span
-        className="absolute inset-x-[7px] top-[6px] bottom-[5px] bg-background"
-        style={{ clipPath: "polygon(0 0, 65% 0, 100% 30%, 100% 100%, 0 100%)" }}
-      />
-      <span className="absolute inset-x-[9px] bottom-[9px] h-[2px] rounded-full bg-brand" />
-    </span>
   );
 }
 
@@ -118,6 +109,17 @@ export function AppSidebar() {
     if (!file) return;
     try {
       const data = await readJSONFile(file);
+      // A single resume (ours or JSON Resume) is added next to the others; only a full backup replaces them.
+      if (isJsonResume(data)) {
+        const r = fromJsonResume(data);
+        store.addResume(r, `Imported “${r.title}”`);
+        return;
+      }
+      const single = !Array.isArray(data) && !Array.isArray((data as { resumes?: unknown })?.resumes) ? normalizeResume(data) : null;
+      if (single) {
+        store.addResume(single, `Imported “${single.title}”`);
+        return;
+      }
       ws.askConfirm({
         title: "Restore from backup?",
         description: `Resumes in “${file.name}” will replace the ${resumes.length} resume${resumes.length === 1 ? "" : "s"} saved in this browser.`,
@@ -278,9 +280,9 @@ export function AppSidebar() {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Import backup" onClick={() => fileRef.current?.click()}>
+                <SidebarMenuButton tooltip="Import a backup, a resume or a JSON Resume file" onClick={() => fileRef.current?.click()}>
                   <HardDriveUpload />
-                  <span>Import backup</span>
+                  <span>Import</span>
                 </SidebarMenuButton>
                 <input
                   ref={fileRef}
