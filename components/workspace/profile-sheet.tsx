@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 
 import { Sheet, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Field, FieldGrid } from "@/components/editor/fields";
+import { PersonalFields } from "@/components/editor/personal-fields";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { UserProfile } from "@/lib/types";
 import { useWorkspace } from "./workspace-context";
@@ -20,7 +20,6 @@ export function ProfileSheet() {
     if (profileOpen) setDraft(userProfile);
   }, [profileOpen, userProfile]);
 
-  const set = (field: keyof UserProfile) => (value: string) => setDraft((d) => ({ ...d, [field]: value }));
   const dirty = JSON.stringify(draft) !== JSON.stringify(userProfile);
 
   return (
@@ -40,15 +39,7 @@ export function ProfileSheet() {
             setProfileOpen(false);
           }}
         >
-          <FieldGrid>
-            <Field wide label="Full name" value={draft.name} onChange={set("name")} />
-            <Field wide label="Email" type="email" value={draft.email} onChange={set("email")} />
-            <Field label="Phone" value={draft.phone} onChange={set("phone")} />
-            <Field label="Location" value={draft.location} onChange={set("location")} />
-            <Field label="LinkedIn" value={draft.linkedin} onChange={set("linkedin")} />
-            <Field label="Website" value={draft.website} onChange={set("website")} />
-            <Field wide multiline rows={5} label="Summary" value={draft.summary} onChange={set("summary")} />
-          </FieldGrid>
+          <PersonalFields value={draft} onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))} highlight={false} photo={false} />
 
           {activeResume && (
             <div className="mt-5 rounded-lg border bg-muted/40 p-3 text-sm">
@@ -60,7 +51,7 @@ export function ProfileSheet() {
                 variant="outline"
                 size="sm"
                 className="mt-2"
-                onClick={() => updateActiveResume({ ...activeResume, personalInfo: { ...activeResume.personalInfo, ...draft } })}
+                onClick={() => updateActiveResume({ ...activeResume, personalInfo: { ...activeResume.personalInfo, ...draft, photo: activeResume.personalInfo.photo } })}
               >
                 Apply to this resume
               </Button>

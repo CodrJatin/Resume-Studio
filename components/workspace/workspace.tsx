@@ -10,11 +10,12 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditorPanel } from "@/components/editor/editor-panel";
-import { AddSectionDialog, type NewSectionType } from "@/components/editor/add-section-dialog";
+import { AddSectionDialog } from "@/components/editor/add-section-dialog";
 import { PreviewPanel } from "@/components/preview/preview-panel";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { chromeAccent } from "@/lib/accent";
-import { ResumeSection } from "@/lib/types";
+import { SectionType } from "@/lib/types";
+import { newSection } from "@/lib/resume/sections";
 import { AppSidebar, BrandMark } from "./app-sidebar";
 import { CommandMenu } from "./command-menu";
 import { ConfirmDialog } from "./confirm-dialog";
@@ -126,18 +127,11 @@ function Studio() {
   const wide = useIsWide();
   const resume = store.activeResume;
 
-  const addSection = (title: string, type: NewSectionType) => {
+  const addSection = (type: SectionType, title?: string) => {
     if (!resume) return;
-    const id = `custom-${Date.now().toString(36)}`;
-    const section: ResumeSection = {
-      id,
-      type,
-      title,
-      enabled: true,
-      items: [{ id: `item-${Date.now().toString(36)}`, title: type === "skills" ? title : "", description: "" }],
-    };
+    const section = newSection(type, title);
     store.updateActiveResume({ ...resume, sections: [...resume.sections, section] });
-    ws.jumpTo(id);
+    ws.jumpTo(section.id);
   };
 
   let body: React.ReactNode;
@@ -185,7 +179,7 @@ function Studio() {
       <CommandMenu />
       <ProfileSheet />
       <ConfirmDialog />
-      <AddSectionDialog open={ws.addSectionOpen} onOpenChange={ws.setAddSectionOpen} onAdd={addSection} />
+      <AddSectionDialog open={ws.addSectionOpen} onOpenChange={ws.setAddSectionOpen} existing={resume?.sections.map((s) => s.type) ?? []} onAdd={addSection} />
     </>
   );
 }
