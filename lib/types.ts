@@ -60,7 +60,8 @@ export type TemplateId =
   | "creative"
   | "compact"
   | "executive"
-  | "timeline";
+  | "timeline"
+  | "meridian";
 
 export type FontId =
   | "inter"

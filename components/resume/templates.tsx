@@ -2,8 +2,9 @@
 
 import type { ResumeData } from "@/lib/types";
 import { mix, onColor, templateDef, tokens, type Tokens } from "@/lib/resume/design";
-import { contacts, dateRange, initials, visibleSections, type ViewSection } from "@/lib/resume/view";
-import { Contacts, Entry, Photo, Runs, SectionBody, type SectionLook } from "./blocks";
+import { contacts, dateRange, initials, tagGroups, visibleSections, type ViewSection } from "@/lib/resume/view";
+import { displayUrl, toHref } from "@/lib/resume/rich-text";
+import { Bullets, Contacts, Entry, Photo, Runs, SectionBody, type SectionLook } from "./blocks";
 import { usePrims, type Style } from "./primitives";
 
 /* ─── Shared bits ─────────────────────────────────────────────────────────── */
@@ -596,6 +597,180 @@ function Timeline({ r }: { r: ResumeData }) {
   );
 }
 
+/* ==========================================================================
+   9. MERIDIAN — open header with a contact column, ruled two-column body,
+      experience on a dotted rail
+   ========================================================================== */
+const PRIMARY_IS_ORG = new Set(["experience", "volunteering"]);
+
+/** Narrow-column entry: dates first, then title and detail stacked. */
+function MeridianSideEntry({ it, t }: { it: ViewSection["items"][number]; t: Tokens }) {
+  const { Box, Text, Link } = usePrims();
+  const date = dateRange(it);
+  const fs = t.size.small;
+  return (
+    <Box hl={{ item: it.id }} keep style={{ gap: 0.5 }}>
+      {date ? <Text style={{ fontSize: fs, lineHeight: t.lh, color: t.ink }}>{date}</Text> : null}
+      {it.subtitle?.trim() && it.title?.trim() ? (
+        <Text style={{ fontSize: fs, lineHeight: t.lh, color: t.ink, fontWeight: 700 }}>{it.subtitle}</Text>
+      ) : null}
+      <Text style={{ fontSize: fs, lineHeight: t.lh, color: it.subtitle?.trim() && it.title?.trim() ? t.muted : t.ink, fontWeight: it.subtitle?.trim() && it.title?.trim() ? 400 : 700 }}>
+        {it.title?.trim() || it.subtitle}
+      </Text>
+      {it.location?.trim() ? <Text style={{ fontSize: fs, lineHeight: t.lh, color: t.muted }}>{it.location}</Text> : null}
+      {it.url?.trim() ? (
+        <Text style={{ fontSize: fs, lineHeight: t.lh, color: t.muted }}>
+          <Link href={toHref(it.url)} style={{ color: t.muted }}>
+            {displayUrl(it.url)}
+          </Link>
+        </Text>
+      ) : null}
+      <Bullets text={it.description} t={t} color={t.body} size={fs} markerColor={t.muted} />
+    </Box>
+  );
+}
+
+function Meridian({ r }: { r: ResumeData }) {
+  const { Page, Box, Text, Span } = usePrims();
+  const t = tokens(r);
+  const info = r.personalInfo;
+  const all = visibleSections(r);
+  const left = all.filter((s) => s.side);
+  const right = all.filter((s) => !s.side);
+  const leftW = "33%";
+  const gutter = t.margin * 0.6;
+  const dot = 2.6;
+
+  const heading = (title: string) => (
+    <Text guard={40} style={{ fontSize: t.size.body * 1.12, fontWeight: 700, color: t.ink, letterSpacing: -0.1 }}>
+      {title}
+    </Text>
+  );
+
+  // Sections in a column are separated by hairlines, like the header.
+  const stack = (sections: ViewSection[], render: (s: ViewSection) => React.ReactNode) =>
+    sections.map((s, i) => (
+      <Box key={s.id} style={i > 0 ? { borderTopWidth: 0.75, borderTopColor: t.rule, paddingTop: t.s(1.8) } : undefined}>
+        <Section id={s.id} gap={t.s(1.1)} heading={heading(s.title)}>
+          {render(s)}
+        </Section>
+      </Box>
+    ));
+
+  const sideBody = (s: ViewSection) => {
+    if (s.kind === "entries")
+      return (
+        <Box style={{ gap: t.s(1.3) }}>
+          {s.items.map((it) => (
+            <MeridianSideEntry key={it.id} it={it} t={t} />
+          ))}
+        </Box>
+      );
+    if (s.kind === "pairs")
+      return (
+        <Box style={{ gap: t.s(0.35) }}>
+          {s.items.map((it) => (
+            <Box key={it.id} hl={{ item: it.id }} style={{ flexDirection: "row", justifyContent: "space-between", gap: 6 }}>
+              <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.ink }}>{it.title}</Text>
+              {it.subtitle ? <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.muted }}>{it.subtitle}</Text> : null}
+            </Box>
+          ))}
+        </Box>
+      );
+    // Tags as a bulleted list, one per line, grouped under their label.
+    return (
+      <Box style={{ gap: t.s(0.9) }}>
+        {tagGroups(s).map((g) => (
+          <Box key={g.id} hl={{ item: g.id }} style={{ gap: t.s(0.25) }}>
+            {g.label ? <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.ink, fontWeight: 700 }}>{g.label}</Text> : null}
+            {g.tags.map((tag, i) => (
+              <Box key={i} style={{ flexDirection: "row" }}>
+                <Text style={{ width: t.size.small * 1.05, fontSize: t.size.small, lineHeight: t.lh, color: t.muted }}>•</Text>
+                <Text style={{ flex: 1, fontSize: t.size.small, lineHeight: t.lh, color: t.ink }}>{tag}</Text>
+              </Box>
+            ))}
+          </Box>
+        ))}
+      </Box>
+    );
+  };
+
+  const mainBody = (s: ViewSection) => {
+    if (s.kind !== "entries") return <SectionBody section={s} t={t} look={lookFor(t, { tags: { mode: "text", label: t.ink, text: t.body } })} />;
+    const orgFirst = PRIMARY_IS_ORG.has(s.type);
+    return (
+      <Box style={{ marginLeft: dot }}>
+        {s.items.map((it, i) => {
+          const a = (orgFirst ? it.subtitle || it.title : it.title || it.subtitle)?.trim();
+          const b = (orgFirst ? (it.subtitle ? it.title : "") : it.title ? it.subtitle : "")?.trim();
+          const meta = [dateRange(it), it.location?.trim()].filter(Boolean).join("  ·  ");
+          return (
+            <Box
+              key={it.id}
+              hl={{ item: it.id }}
+              keep
+              style={{ borderLeftWidth: 0.75, borderLeftColor: t.rule, paddingLeft: t.size.body * 1.5, paddingBottom: i === s.items.length - 1 ? 0 : t.s(1.7) }}
+            >
+              <Box style={{ position: "absolute", left: -dot - 0.4, top: t.size.body * t.lh * 0.5 - dot, width: dot * 2, height: dot * 2, borderRadius: dot, backgroundColor: t.accent }} />
+              {a ? <Text style={{ fontSize: t.size.body, lineHeight: t.lh, color: t.ink, fontWeight: 700 }}>{a}</Text> : null}
+              {b ? <Text style={{ fontSize: t.size.body, lineHeight: t.lh, color: t.body }}>{b}</Text> : null}
+              {meta ? <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.muted }}>{meta}</Text> : null}
+              {it.url?.trim() ? (
+                <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.muted }}>
+                  <Span>{displayUrl(it.url)}</Span>
+                </Text>
+              ) : null}
+              <Bullets text={it.description} t={t} color={t.body} markerColor={t.muted} />
+            </Box>
+          );
+        })}
+      </Box>
+    );
+  };
+
+  const items = contacts(info);
+
+  return (
+    <Page size={t.page} style={basePage(t, { paddingHorizontal: 0, paddingTop: 0 })}>
+      {/* Header: name, headline and summary beside a contact column, closed by a full-width rule. */}
+      <Box
+        hl={{ sec: "personal" }}
+        style={{ flexDirection: "row", gap: gutter * 1.5, paddingHorizontal: t.margin, paddingTop: t.margin, paddingBottom: t.s(2.2), borderBottomWidth: 0.75, borderBottomColor: t.rule }}
+      >
+        <Box style={{ flex: 1, gap: t.s(0.5) }}>
+          <Text hl={{ field: "name" }} style={{ fontSize: t.size.name * 1.12, color: t.ink, lineHeight: 1.08, letterSpacing: -0.6 }}>
+            {info.name || "Your Name"}
+          </Text>
+          {info.headline ? (
+            <Text hl={{ field: "headline" }} style={{ fontSize: t.size.body * 1.08, color: t.muted }}>
+              {info.headline}
+            </Text>
+          ) : null}
+          {info.summary ? (
+            <Box style={{ marginTop: t.s(0.9) }}>
+              <Summary text={info.summary} t={t} color={t.muted} size={t.size.small} />
+            </Box>
+          ) : null}
+        </Box>
+        {items.length ? (
+          <Box style={{ width: "31%", gap: t.s(0.8) }}>
+            <Text style={{ fontSize: t.size.body * 1.05, fontWeight: 700, color: t.ink }}>Contact</Text>
+            <Contacts items={items} t={t} color={t.ink} iconColor={t.accent} stack />
+          </Box>
+        ) : null}
+      </Box>
+
+      {/* Body: a narrow column and a wide one, split by a hairline that runs to the foot of the page. */}
+      <Box style={{ flexDirection: "row", flexGrow: 1 }}>
+        <Box style={{ width: leftW, paddingLeft: t.margin, paddingRight: gutter, paddingTop: t.s(2.2), gap: t.s(1.8), borderRightWidth: 0.75, borderRightColor: t.rule }}>
+          {stack(left, sideBody)}
+        </Box>
+        <Box style={{ flex: 1, paddingLeft: gutter, paddingRight: t.margin, paddingTop: t.s(2.2), gap: t.s(1.8) }}>{stack(right, mainBody)}</Box>
+      </Box>
+    </Page>
+  );
+}
+
 /* ─── Dispatcher ──────────────────────────────────────────────────────────── */
 const TEMPLATE_COMPONENTS = {
   classic: Classic,
@@ -606,6 +781,7 @@ const TEMPLATE_COMPONENTS = {
   compact: Compact,
   executive: Executive,
   timeline: Timeline,
+  meridian: Meridian,
 } as const;
 
 /** Renders the resume's page(s) with whatever primitives are provided. */

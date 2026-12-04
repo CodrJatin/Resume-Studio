@@ -63,6 +63,7 @@ export const TEMPLATES: TemplateDef[] = [
   { id: "compact", name: "Compact", note: "Dense", font: "source-sans", alignable: false, photo: false },
   { id: "executive", name: "Executive", note: "Centred serif", font: "garamond", alignable: false, photo: false },
   { id: "timeline", name: "Timeline", note: "Dated rail", font: "inter", alignable: true, photo: true },
+  { id: "meridian", name: "Meridian", note: "Two-column, open", font: "inter", alignable: false, photo: false },
 ];
 
 export const templateDef = (id: string) => TEMPLATES.find((t) => t.id === id) ?? TEMPLATES[1];
