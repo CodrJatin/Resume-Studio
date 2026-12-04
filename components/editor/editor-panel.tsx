@@ -1,7 +1,7 @@
 "use client";
 
 import { useDeferredValue, useMemo } from "react";
-import { ClipboardCopy, Copy, Download, Ellipsis, FileDown, FileJson, FileText, Hash, Link2, ListChecks, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
+import { ClipboardCopy, Copy, Download, LayoutTemplate, Ellipsis, FileDown, FileJson, FileText, Hash, Link2, ListChecks, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,6 +24,7 @@ import { downloadJSON, slug } from "@/lib/backup";
 import { ResumeData } from "@/lib/types";
 import { ContentTab } from "./content-tab";
 import { DesignTab } from "./design-tab";
+import { TemplatesTab } from "./templates-tab";
 import { HistoryControls } from "./history-controls";
 import { ReviewTab } from "./review-tab";
 import { reviewResume } from "@/lib/resume/review";
@@ -33,7 +34,7 @@ import { downloadText, resumeAsText } from "@/lib/resume/plain-text";
 export function EditorPanel({ resume }: { resume: ResumeData }) {
   const store = useResumeStore();
   const ws = useWorkspace();
-  const { state, isMobile } = useSidebar();
+  const { isMobile } = useSidebar();
 
   const onChange = store.updateActiveResume;
   const visible = resume.sections.filter((s) => s.enabled).length;
@@ -64,7 +65,7 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
   return (
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
-        {(isMobile || state === "collapsed") && <SidebarTrigger className="-ml-1 text-muted-foreground" />}
+        {isMobile && <SidebarTrigger className="-ml-1 text-muted-foreground" />}
         <div className="flex min-w-0 flex-1 flex-col">
           <input
             id="doc-title"
@@ -171,6 +172,9 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
             <TabsTrigger value="content" className="px-1.5 after:bg-foreground">
               <TextCursorInput /> Content
             </TabsTrigger>
+            <TabsTrigger value="templates" className="px-1.5 after:bg-foreground">
+              <LayoutTemplate /> Templates
+            </TabsTrigger>
             <TabsTrigger value="design" className="px-1.5 after:bg-foreground">
               <Palette /> Design
             </TabsTrigger>
@@ -187,6 +191,9 @@ export function EditorPanel({ resume }: { resume: ResumeData }) {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
           <TabsContent value="content" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
             <ContentTab resume={resume} onChange={onChange} />
+          </TabsContent>
+          <TabsContent value="templates" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
+            <TemplatesTab resume={resume} onChange={onChange} />
           </TabsContent>
           <TabsContent value="design" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
             <DesignTab resume={resume} onChange={onChange} />

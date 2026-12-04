@@ -16,11 +16,16 @@ export function PersonalFields({
   onChange,
   highlight = true,
   photo = true,
+  photoNote,
+  photoMuted,
 }: {
   value: PersonalInfo;
   onChange: (patch: Partial<PersonalInfo>) => void;
   highlight?: boolean;
   photo?: boolean;
+  /** Why the photo is or isn't on the page with the current template. */
+  photoNote?: string;
+  photoMuted?: boolean;
 }) {
   const hl = (k: string) => (highlight ? `field:${k}` : undefined);
   const text = (k: keyof Omit<PersonalInfo, "links" | "photo">) => (v: string) => onChange({ [k]: v });
@@ -29,7 +34,7 @@ export function PersonalFields({
 
   return (
     <FieldGrid>
-      {photo && <PhotoField value={value.photo} onChange={(v) => onChange({ photo: v })} />}
+      {photo && <PhotoField value={value.photo} onChange={(v) => onChange({ photo: v })} note={photoNote} muted={photoMuted} />}
       <Field hl={hl("name")} label="Full name" autoComplete="name" value={value.name} onChange={text("name")} />
       <Field hl={hl("headline")} label="Headline" placeholder="Senior Product Designer" value={value.headline} onChange={text("headline")} />
       <Field hl={hl("email")} label="Email" type="email" autoComplete="email" value={value.email} onChange={text("email")} />

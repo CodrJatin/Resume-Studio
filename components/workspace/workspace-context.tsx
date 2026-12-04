@@ -5,7 +5,7 @@ import { toast } from "sonner";
 
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 
-export type EditorTab = "content" | "design" | "review";
+export type EditorTab = "content" | "templates" | "design" | "review";
 export type MobileView = "edit" | "preview";
 export type ReviewView = "checks" | "job";
 

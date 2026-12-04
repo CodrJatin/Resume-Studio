@@ -9,8 +9,7 @@ import { useWorkspace } from "@/components/workspace/workspace-context";
 import { Slider } from "@/components/ui/slider";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Input } from "@/components/ui/input";
-import { TemplatePreview } from "@/components/workspace/template-thumb";
-import { ACCENT_COLORS, FONTS, LIMITS, PAGE_SIZES, TEMPLATES, familyName, templateDef } from "@/lib/resume/design";
+import { ACCENT_COLORS, FONTS, LIMITS, PAGE_SIZES, familyName, templateDef } from "@/lib/resume/design";
 import { isHex, luminance } from "@/lib/accent";
 import { PageSize, ResumeData } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -87,37 +86,6 @@ export function DesignTab({ resume, onChange }: { resume: ResumeData; onChange: 
 
   return (
     <div className="@container flex flex-col">
-      <Block title="Template" hint="The page layout. Your content stays the same.">
-        <div className="grid grid-cols-2 gap-2.5 @md:grid-cols-3 @2xl:grid-cols-4" role="radiogroup" aria-label="Template">
-          {TEMPLATES.map((t) => {
-            const active = resume.template === t.id;
-            return (
-              <button
-                key={t.id}
-                type="button"
-                role="radio"
-                aria-checked={active}
-                aria-label={`${t.name} template, ${t.note}`}
-                onClick={() => set("template", t.id)}
-                className={cn(
-                  "group rounded-xl border p-1.5 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                  active ? "border-brand ring-3 ring-brand/15" : "hover:border-foreground/25"
-                )}
-              >
-                <TemplatePreview resume={resume} template={t.id} className="transition-transform duration-200 group-hover:-translate-y-px" />
-                <span className="mt-2 flex items-center justify-between gap-1 px-0.5 pb-0.5">
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-medium">{t.name}</span>
-                    <span className="block truncate text-xs text-muted-foreground">{t.note}</span>
-                  </span>
-                  {active && <Check className="size-4 shrink-0 text-brand" />}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Block>
-
       <Block title="Accent colour" hint="Headings, rules and highlights on the page.">
         <div className="flex flex-wrap items-center gap-2.5">
           {ACCENT_COLORS.map((c) => {
@@ -222,30 +190,28 @@ export function DesignTab({ resume, onChange }: { resume: ResumeData; onChange: 
             <SliderRow label="Spacing" value={resume.spacing} display={`${Math.round(resume.spacing * 100)}%`} onChange={(v) => set("spacing", v)} marks={["Dense", "Airy"]} {...LIMITS.spacing} />
             <SliderRow label="Margins" value={resume.margin} display={`${Math.round((resume.margin / 72) * 25.4)} mm`} onChange={(v) => set("margin", v)} marks={["Narrow", "Wide"]} {...LIMITS.margin} />
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-col">
+          {alignable && (
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <span className="text-[13px] font-medium">Header alignment</span>
-              {!alignable && <span className="text-xs text-muted-foreground">{templateDef(resume.template).name} sets its own header layout.</span>}
+              <ToggleGroup
+                type="single"
+                variant="outline"
+                value={resume.headerAlign}
+                onValueChange={(v) => v && set("headerAlign", v as ResumeData["headerAlign"])}
+                aria-label="Header alignment"
+              >
+                <ToggleGroupItem value="left" aria-label="Align left" className="px-3">
+                  <AlignLeft />
+                </ToggleGroupItem>
+                <ToggleGroupItem value="center" aria-label="Align centre" className="px-3">
+                  <AlignCenter />
+                </ToggleGroupItem>
+                <ToggleGroupItem value="right" aria-label="Align right" className="px-3">
+                  <AlignRight />
+                </ToggleGroupItem>
+              </ToggleGroup>
             </div>
-            <ToggleGroup
-              type="single"
-              variant="outline"
-              value={resume.headerAlign}
-              disabled={!alignable}
-              onValueChange={(v) => v && set("headerAlign", v as ResumeData["headerAlign"])}
-              aria-label="Header alignment"
-            >
-              <ToggleGroupItem value="left" aria-label="Align left" className="px-3">
-                <AlignLeft />
-              </ToggleGroupItem>
-              <ToggleGroupItem value="center" aria-label="Align centre" className="px-3">
-                <AlignCenter />
-              </ToggleGroupItem>
-              <ToggleGroupItem value="right" aria-label="Align right" className="px-3">
-                <AlignRight />
-              </ToggleGroupItem>
-            </ToggleGroup>
-          </div>
+          )}
         </div>
       </Block>
     </div>

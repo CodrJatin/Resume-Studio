@@ -13,6 +13,7 @@ import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { ResumeData, ResumeSection } from "@/lib/types";
 import { CardShell, SectionCard } from "./section-card";
 import { PersonalFields } from "./personal-fields";
+import { TEMPLATES, templateDef } from "@/lib/resume/design";
 
 interface ContentTabProps {
   resume: ResumeData;
@@ -57,6 +58,10 @@ export function ContentTab({ resume, onChange }: ContentTabProps) {
   };
 
   const info = resume.personalInfo;
+  const tpl = templateDef(resume.template);
+  const photoNote = tpl.photo
+    ? `Optional. ${tpl.name} shows it in the header.`
+    : `${tpl.name} doesn’t show a photo. ${TEMPLATES.filter((t) => t.photo).map((t) => t.name).join(", ")} do.`;
   const setSections = (sections: ResumeSection[]) => onChange({ ...resume, sections });
   const setSection = (next: ResumeSection) => setSections(resume.sections.map((s) => (s.id === next.id ? next : s)));
 
@@ -96,7 +101,7 @@ export function ContentTab({ resume, onChange }: ContentTabProps) {
         open={!!open.personal}
         onOpenChange={(v) => setOpen((p) => ({ ...p, personal: v }))}
       >
-        <PersonalFields value={info} onChange={(patch) => onChange({ ...resume, personalInfo: { ...info, ...patch } })} />
+        <PersonalFields value={info} onChange={(patch) => onChange({ ...resume, personalInfo: { ...info, ...patch } })} photoNote={photoNote} photoMuted={!tpl.photo} />
       </CardShell>
 
       <DndContext

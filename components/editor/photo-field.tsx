@@ -5,6 +5,7 @@ import { ImagePlus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 /** Centre-crop to a square and shrink, so the photo stays small in storage and in the PDF. */
 async function toSquareJpeg(file: File, size = 320): Promise<string> {
@@ -21,11 +22,11 @@ async function toSquareJpeg(file: File, size = 320): Promise<string> {
   return canvas.toDataURL("image/jpeg", 0.86);
 }
 
-export function PhotoField({ value, onChange, note }: { value?: string; onChange: (v: string | undefined) => void; note?: string }) {
+export function PhotoField({ value, onChange, note, muted }: { value?: string; onChange: (v: string | undefined) => void; note?: string; muted?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
 
   return (
-    <div data-hl="field:photo" className="flex items-center gap-3 sm:col-span-2">
+    <div data-hl="field:photo" className={cn("flex items-center gap-3 sm:col-span-2", muted && "[&>button]:opacity-50 [&>div>p:first-child]:text-muted-foreground")}>
       <button
         type="button"
         onClick={() => input.current?.click()}

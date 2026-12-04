@@ -5,7 +5,6 @@ import { createPortal } from "react-dom";
 import { Download, Link2, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan, Shrink } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
-import { Separator } from "@/components/ui/separator";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ResumeHtml } from "@/components/resume/resume-html";
 import { useWorkspace, ZOOM_MAX, ZOOM_MIN } from "@/components/workspace/workspace-context";
@@ -140,19 +139,19 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
           </span>
         </div>
 
-        <div className="flex h-8 items-center overflow-hidden rounded-lg border bg-background dark:border-input dark:bg-input/30">
-          <Button variant="ghost" size="icon" className="rounded-none" onClick={() => setZoom(zoom - 0.1)} disabled={zoom <= ZOOM_MIN} aria-label="Zoom out">
+        <div className="flex h-8 items-stretch overflow-hidden rounded-lg border bg-background dark:border-input dark:bg-input/30">
+          <Button variant="ghost" size="icon" className="h-auto! w-8 rounded-none active:translate-y-0!" onClick={() => setZoom(zoom - 0.1)} disabled={zoom <= ZOOM_MIN} aria-label="Zoom out">
             <Minus />
           </Button>
           <button
             type="button"
             onClick={() => setZoom(1)}
             title="Reset to 100%"
-            className="h-full min-w-14 border-x px-2 font-mono text-xs tabular-nums hover:bg-muted"
+            className="min-w-14 border-x px-2 font-mono text-xs tabular-nums outline-none hover:bg-muted focus-visible:bg-muted"
           >
             {Math.round(zoom * 100)}%
           </button>
-          <Button variant="ghost" size="icon" className="rounded-none" onClick={() => setZoom(zoom + 0.1)} disabled={zoom >= ZOOM_MAX} aria-label="Zoom in">
+          <Button variant="ghost" size="icon" className="h-auto! w-8 rounded-none active:translate-y-0!" onClick={() => setZoom(zoom + 0.1)} disabled={zoom >= ZOOM_MAX} aria-label="Zoom in">
             <Plus />
           </Button>
         </div>
@@ -160,7 +159,7 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
           <Scan />
         </IconAction>
 
-        <Separator orientation="vertical" className="mx-0.5 h-5! self-center" />
+        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
 
         <IconAction label="Reset content" onClick={confirmReset}>
           <RotateCcw />

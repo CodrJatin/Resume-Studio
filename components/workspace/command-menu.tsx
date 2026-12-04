@@ -144,6 +144,9 @@ export function CommandMenu() {
                 <CommandItem onSelect={run(() => ws.setTab("content"))}>
                   <TextCursorInput /> Go to Content
                 </CommandItem>
+                <CommandItem onSelect={run(() => ws.setTab("templates"))}>
+                  <LayoutTemplate /> Go to Templates
+                </CommandItem>
                 <CommandItem onSelect={run(() => ws.setTab("design"))}>
                   <Palette /> Go to Design
                 </CommandItem>

@@ -11,6 +11,7 @@ import {
   Monitor,
   Moon,
   PanelLeftClose,
+  PanelLeftOpen,
   Pencil,
   Plus,
   Search,
@@ -45,6 +46,7 @@ import {
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Kbd } from "@/components/ui/kbd";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { templateDef } from "@/lib/resume/design";
 import { downloadJSON, readJSONFile, slug } from "@/lib/backup";
@@ -69,7 +71,7 @@ export function AppSidebar() {
   const store = useResumeStore();
   const { resumes, activeResume } = store;
   const ws = useWorkspace();
-  const { toggleSidebar, isMobile, setOpenMobile } = useSidebar();
+  const { toggleSidebar, isMobile, setOpenMobile, state } = useSidebar();
   const { theme, setTheme } = useTheme();
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -150,7 +152,27 @@ export function AppSidebar() {
     <Sidebar variant="inset" collapsible="icon">
       <SidebarHeader className="gap-2">
         <div className="flex h-9 items-center gap-2.5 px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
-          <BrandMark />
+          {state === "collapsed" && !isMobile ? (
+            // Collapsed: the logo doubles as the way back out.
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <button
+                  type="button"
+                  onClick={toggleSidebar}
+                  aria-label="Expand sidebar"
+                  className="group/logo relative grid size-8 place-items-center rounded-lg outline-none hover:bg-sidebar-accent focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <BrandMark className="transition-opacity group-hover/logo:opacity-0 group-focus-visible/logo:opacity-0" />
+                  <PanelLeftOpen className="absolute size-4 text-foreground opacity-0 transition-opacity group-hover/logo:opacity-100 group-focus-visible/logo:opacity-100" />
+                </button>
+              </TooltipTrigger>
+              <TooltipContent side="right">
+                Expand sidebar <span className="ml-1.5 text-muted-foreground/80">Ctrl B</span>
+              </TooltipContent>
+            </Tooltip>
+          ) : (
+            <BrandMark />
+          )}
           <span className="truncate font-semibold tracking-tight group-data-[collapsible=icon]:hidden">Resume Studio</span>
           <Button
             variant="ghost"
