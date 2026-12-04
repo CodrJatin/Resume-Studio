@@ -24,6 +24,28 @@ const getPdfFontItalic = (fontFamily: string) => {
   return "Helvetica-Oblique";
 };
 
+// react-pdf converts rgba() to 8-digit hex (#RRGGBBAA), but its PDF writer only
+// understands 6-digit hex, so translucent colors render as garbage (neon green).
+// Instead, pre-blend white over the background into a solid 6-digit hex color.
+const parseHex = (hex: string): [number, number, number] | null => {
+  let h = hex.trim().replace(/^#/, "");
+  if (h.length === 3 || h.length === 4) h = h.slice(0, 3).split("").map((c) => c + c).join("");
+  if (h.length === 8) h = h.slice(0, 6);
+  if (!/^[0-9a-f]{6}$/i.test(h)) return null;
+  const n = parseInt(h, 16);
+  return [(n >> 16) & 0xff, (n >> 8) & 0xff, n & 0xff];
+};
+
+const whiteOver = (bg: string, alpha: number): string => {
+  const rgb = parseHex(bg) ?? [0, 0, 0];
+  return (
+    "#" +
+    rgb
+      .map((c) => Math.round(c + (255 - c) * alpha).toString(16).padStart(2, "0"))
+      .join("")
+  );
+};
+
 // Size mapping
 const fontSizes = {
   sm: { text: 9, sub: 10, title: 18, heading: 11, lineGap: 3 },
@@ -36,7 +58,10 @@ export function ResumePDF({ data }: PDFProps) {
   const selectedFontBold = getPdfFontBold(data.fontFamily);
   const selectedFontItalic = getPdfFontItalic(data.fontFamily);
   const size = fontSizes[data.fontSize] || fontSizes.md;
-  const theme = data.themeColor || "#4f46e5";
+  const theme = parseHex(data.themeColor || "") ? data.themeColor : "#4f46e5";
+  // Solid equivalents of translucent white on the theme-colored sidebar
+  const onTheme = (alpha: number) => whiteOver(theme, alpha);
+  const badgeBg = onTheme(0.2);
 
   // Filter sections
   const activeSections = data.sections.filter((s) => s.enabled);
@@ -141,7 +166,7 @@ export function ResumePDF({ data }: PDFProps) {
       textTransform: "uppercase",
       color: "#ffffff",
       borderBottomWidth: 1,
-      borderBottomColor: "rgba(255,255,255,0.2)",
+      borderBottomColor: onTheme(0.2),
       paddingBottom: 6,
       marginBottom: 15,
     },
@@ -151,7 +176,7 @@ export function ResumePDF({ data }: PDFProps) {
       textTransform: "uppercase",
       color: "#ffffff",
       borderBottomWidth: 1,
-      borderBottomColor: "rgba(255,255,255,0.15)",
+      borderBottomColor: onTheme(0.15),
       paddingBottom: 2,
       marginTop: 15,
       marginBottom: 6,
@@ -308,7 +333,7 @@ export function ResumePDF({ data }: PDFProps) {
 
               {/* Contact */}
               <View style={{ gap: 4, marginBottom: 15 }}>
-                <Text style={{ fontSize: size.text - 2, fontFamily: selectedFontBold, textTransform: "uppercase", color: "rgba(255,255,255,0.7)" }}>Contact</Text>
+                <Text style={{ fontSize: size.text - 2, fontFamily: selectedFontBold, textTransform: "uppercase", color: onTheme(0.7) }}>Contact</Text>
                 {data.personalInfo.email && <Text style={{ fontSize: size.text - 1.5 }}>Email: {data.personalInfo.email}</Text>}
                 {data.personalInfo.phone && <Text style={{ fontSize: size.text - 1.5 }}>Phone: {data.personalInfo.phone}</Text>}
                 {data.personalInfo.location && <Text style={{ fontSize: size.text - 1.5 }}>Loc: {data.personalInfo.location}</Text>}
@@ -328,9 +353,9 @@ export function ResumePDF({ data }: PDFProps) {
                     section.items.map((item) => (
                       <View key={item.id} style={{ marginBottom: 4 }}>
                         <Text style={{ fontSize: size.text - 1, fontFamily: selectedFontBold }}>{item.title}</Text>
-                        {item.subtitle && <Text style={{ fontSize: size.text - 1.5, color: "rgba(255,255,255,0.8)" }}>{item.subtitle}</Text>}
+                        {item.subtitle && <Text style={{ fontSize: size.text - 1.5, color: onTheme(0.8) }}>{item.subtitle}</Text>}
                         {item.startDate && (
-                          <Text style={{ fontSize: size.text - 2, color: "rgba(255,255,255,0.6)" }}>
+                          <Text style={{ fontSize: size.text - 2, color: onTheme(0.6) }}>
                             {item.startDate} {item.endDate ? `- ${item.endDate}` : ""}
                           </Text>
                         )}
@@ -416,9 +441,9 @@ export function ResumePDF({ data }: PDFProps) {
                 width: 60,
                 height: 60,
                 borderRadius: 30,
-                backgroundColor: "rgba(255, 255, 255, 0.2)",
+                backgroundColor: badgeBg,
                 borderWidth: 2,
-                borderColor: "rgba(255, 255, 255, 0.4)",
+                borderColor: whiteOver(badgeBg, 0.4),
                 justifyContent: "center",
                 alignItems: "center",
                 marginBottom: 20
@@ -434,7 +459,7 @@ export function ResumePDF({ data }: PDFProps) {
 
               {/* Contact */}
               <View style={{ gap: 4, marginBottom: 15, width: "100%" }}>
-                <Text style={{ fontSize: size.text - 2, fontFamily: selectedFontBold, textTransform: "uppercase", color: "rgba(255,255,255,0.7)", borderBottomWidth: 1, borderBottomColor: "rgba(255,255,255,0.2)", paddingBottom: 2, marginBottom: 4 }}>Contact</Text>
+                <Text style={{ fontSize: size.text - 2, fontFamily: selectedFontBold, textTransform: "uppercase", color: onTheme(0.7), borderBottomWidth: 1, borderBottomColor: onTheme(0.2), paddingBottom: 2, marginBottom: 4 }}>Contact</Text>
                 {data.personalInfo.email && <Text style={{ fontSize: size.text - 1.5 }}>Email: {data.personalInfo.email}</Text>}
                 {data.personalInfo.phone && <Text style={{ fontSize: size.text - 1.5 }}>Phone: {data.personalInfo.phone}</Text>}
                 {data.personalInfo.location && <Text style={{ fontSize: size.text - 1.5 }}>Loc: {data.personalInfo.location}</Text>}
@@ -454,9 +479,9 @@ export function ResumePDF({ data }: PDFProps) {
                     section.items.map((item) => (
                       <View key={item.id} style={{ marginBottom: 4 }}>
                         <Text style={{ fontSize: size.text - 1, fontFamily: selectedFontBold }}>{item.title}</Text>
-                        {item.subtitle && <Text style={{ fontSize: size.text - 1.5, color: "rgba(255,255,255,0.8)" }}>{item.subtitle}</Text>}
+                        {item.subtitle && <Text style={{ fontSize: size.text - 1.5, color: onTheme(0.8) }}>{item.subtitle}</Text>}
                         {item.startDate && (
-                          <Text style={{ fontSize: size.text - 2, color: "rgba(255,255,255,0.6)" }}>
+                          <Text style={{ fontSize: size.text - 2, color: onTheme(0.6) }}>
                             {item.startDate} {item.endDate ? `- ${item.endDate}` : ""}
                           </Text>
                         )}
