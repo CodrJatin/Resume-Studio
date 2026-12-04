@@ -155,7 +155,16 @@ export function AppSidebar() {
   const cycleTheme = () => setTheme(current === "light" ? "dark" : current === "dark" ? "system" : "light");
 
   return (
-    <Sidebar variant="inset" collapsible="icon">
+    <Sidebar
+      variant="inset"
+      collapsible="icon"
+      onClick={(e) => {
+        // Collapsed: a click on any empty part of the rail opens it again.
+        if (state !== "collapsed" || isMobile) return;
+        if ((e.target as HTMLElement).closest("button, a, input, [role='menuitem'], [role='radio']")) return;
+        toggleSidebar();
+      }}
+    >
       <SidebarHeader className="gap-2">
         <div className="flex h-9 items-center gap-2.5 px-1 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           {state === "collapsed" && !isMobile ? (
@@ -201,7 +210,7 @@ export function AppSidebar() {
                 ws.setTab("content");
                 closeMobile();
               }}
-              className="h-9 justify-center bg-primary font-medium text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground active:bg-primary/85 active:text-primary-foreground"
+              className="h-9 justify-center bg-primary font-medium group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground active:bg-primary/85 active:text-primary-foreground"
             >
               <Plus />
               <span>New resume</span>
@@ -211,7 +220,7 @@ export function AppSidebar() {
             <SidebarMenuButton
               tooltip="Search (Ctrl K)"
               onClick={() => ws.setCommandOpen(true)}
-              className="h-9 border bg-background text-muted-foreground shadow-xs hover:text-foreground"
+              className="h-9 border bg-background text-muted-foreground shadow-xs hover:text-foreground group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden"
             >
               <Search />
               <span>Search or jump to…</span>
