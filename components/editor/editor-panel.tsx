@@ -1,0 +1,127 @@
+"use client";
+
+import { Copy, Ellipsis, FileJson, Palette, Pencil, RotateCcw, TextCursorInput, Trash2 } from "lucide-react";
+
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { SidebarTrigger, useSidebar } from "@/components/ui/sidebar";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { useWorkspace, type EditorTab } from "@/components/workspace/workspace-context";
+import { useResumeStore } from "@/lib/hooks/use-resume-store";
+import { TEMPLATE_OPTIONS } from "@/lib/constants";
+import { downloadJSON, slug } from "@/lib/backup";
+import { ResumeData } from "@/lib/types";
+import { ContentTab } from "./content-tab";
+import { DesignTab } from "./design-tab";
+
+export function EditorPanel({ resume }: { resume: ResumeData }) {
+  const store = useResumeStore();
+  const ws = useWorkspace();
+  const { state, isMobile } = useSidebar();
+
+  const onChange = store.updateActiveResume;
+  const visible = resume.sections.filter((s) => s.enabled).length;
+  const templateName = TEMPLATE_OPTIONS.find((t) => t.value === resume.template)?.label.split(" ")[0] ?? resume.template;
+
+  const focusTitle = () => {
+    const el = document.getElementById("doc-title") as HTMLInputElement | null;
+    el?.focus();
+    el?.select();
+  };
+
+  return (
+    <div className="flex h-full min-h-0 flex-col">
+      <header className="flex h-14 shrink-0 items-center gap-2 border-b px-3 sm:px-4">
+        {(isMobile || state === "collapsed") && <SidebarTrigger className="-ml-1 text-muted-foreground" />}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <input
+            id="doc-title"
+            value={resume.title}
+            onChange={(e) => onChange({ ...resume, title: e.target.value })}
+            onBlur={(e) => !e.target.value.trim() && onChange({ ...resume, title: "Untitled resume" })}
+            onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+            aria-label="Resume name"
+            spellCheck={false}
+            className="-ml-1.5 w-full truncate rounded-md bg-transparent px-1.5 py-0.5 text-[15px] font-semibold tracking-tight outline-none hover:bg-muted focus:bg-muted focus:ring-3 focus:ring-ring/30"
+          />
+          <span className="truncate text-xs text-muted-foreground">
+            {templateName} template · {visible} section{visible === 1 ? "" : "s"} on page · edited {resume.updatedAt}
+          </span>
+        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="ghost" size="icon" aria-label="Resume actions" className="text-muted-foreground">
+              <Ellipsis />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end" className="w-52">
+            <DropdownMenuItem onSelect={() => setTimeout(focusTitle, 0)}>
+              <Pencil /> Rename
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => store.duplicateResume(resume.id)}>
+              <Copy /> Duplicate
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => downloadJSON(slug(resume.title), resume)}>
+              <FileJson /> Export as JSON
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() =>
+                ws.askConfirm({
+                  title: "Reset this resume?",
+                  description: `Every section in “${resume.title}” goes back to the sample content. Its name and design stay as they are.`,
+                  confirmText: "Reset content",
+                  destructive: true,
+                  onConfirm: () => store.resetResume(resume.id),
+                })
+              }
+            >
+              <RotateCcw /> Reset content
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              variant="destructive"
+              onSelect={() =>
+                ws.askConfirm({
+                  title: "Delete this resume?",
+                  description: `“${resume.title}” will be removed from this browser. Export a backup first if you might want it back.`,
+                  confirmText: "Delete resume",
+                  destructive: true,
+                  onConfirm: () => store.deleteResume(resume.id),
+                })
+              }
+            >
+              <Trash2 /> Delete
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </header>
+
+      <Tabs value={ws.tab} onValueChange={(v) => ws.setTab(v as EditorTab)} className="flex min-h-0 flex-1 flex-col gap-0">
+        <div className="shrink-0 border-b px-3 sm:px-4">
+          <TabsList variant="line" className="h-11 gap-2 p-0">
+            <TabsTrigger value="content" className="px-1.5 after:bg-foreground">
+              <TextCursorInput /> Content
+            </TabsTrigger>
+            <TabsTrigger value="design" className="px-1.5 after:bg-foreground">
+              <Palette /> Design
+            </TabsTrigger>
+          </TabsList>
+        </div>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+          <TabsContent value="content" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
+            <ContentTab resume={resume} onChange={onChange} />
+          </TabsContent>
+          <TabsContent value="design" className="px-3 pt-4 pb-28 sm:px-4 md:pb-10">
+            <DesignTab resume={resume} onChange={onChange} />
+          </TabsContent>
+        </div>
+      </Tabs>
+    </div>
+  );
+}
