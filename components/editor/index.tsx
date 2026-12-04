@@ -26,7 +26,7 @@ import { useConfirm } from "@/lib/hooks/use-confirm";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { pdf } from "@react-pdf/renderer";
 import { ResumePDF } from "@/components/pdf/resume-pdf";
-import { useAuth } from "@/lib/hooks/use-auth";
+import { useResumeStore } from "@/lib/hooks/use-resume-store";
 
 import { EditorToolbar } from "./toolbar";
 import { PersonalPanel } from "./personal-panel";
@@ -47,7 +47,7 @@ function nowDate() {
 // ─── Component ──────────────────────────────────────────────────────────────
 
 export function EditorPage() {
-  const { activeResume: resume, updateActiveResume: updateResume, syncStatus } = useAuth();
+  const { activeResume: resume, updateActiveResume: updateResume } = useResumeStore();
   const [expandedSections, setExpandedSections] = useState<Record<string, boolean>>({
     personal: true,
   });
@@ -204,7 +204,6 @@ export function EditorPage() {
         onResumeChange={updateResume}
         onDownloadPDF={handleDownloadPDF}
         isDownloading={isDownloading}
-        syncStatus={syncStatus}
       />
 
       <main className="w-full px-4 sm:px-6 lg:px-8 py-6 flex flex-col lg:flex-row gap-8 items-start pb-24">

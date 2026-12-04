@@ -14,8 +14,6 @@ import { useConfirm } from "@/lib/hooks/use-confirm";
 import { ConfirmModal } from "@/components/confirm-modal";
 import { MOCK_RESUME } from "@/lib/mock-data";
 
-import { SyncStatus } from "@/lib/hooks/use-auth";
-
 interface ToolbarProps {
   resume: ResumeData;
   zoom: number;
@@ -23,7 +21,6 @@ interface ToolbarProps {
   onResumeChange: (updated: ResumeData) => void;
   onDownloadPDF: () => void;
   isDownloading?: boolean;
-  syncStatus?: SyncStatus;
 }
 
 export function EditorToolbar({
@@ -33,43 +30,16 @@ export function EditorToolbar({
   onResumeChange,
   onDownloadPDF,
   isDownloading,
-  syncStatus,
 }: ToolbarProps) {
   const { confirmConfig, triggerConfirm, closeConfirm } = useConfirm();
   const [isCollapsed, setIsCollapsed] = useState(false);
 
-  const renderSyncStatus = () => {
-    if (syncStatus === "saving") {
-      return (
-        <span className="flex items-center gap-1 text-[8px] text-amber-600 dark:text-amber-500 font-extrabold uppercase tracking-wider animate-pulse">
-          <span className="h-1 w-1 rounded-full bg-amber-500" />
-          Saving...
-        </span>
-      );
-    }
-    if (syncStatus === "saved") {
-      return (
-        <span className="flex items-center gap-1 text-[8px] text-emerald-600 dark:text-emerald-500 font-extrabold uppercase tracking-wider">
-          <span className="h-1 w-1 rounded-full bg-emerald-500" />
-          Synced
-        </span>
-      );
-    }
-    if (syncStatus === "error") {
-      return (
-        <span className="flex items-center gap-1 text-[8px] text-destructive font-extrabold uppercase tracking-wider">
-          <span className="h-1 w-1 rounded-full bg-destructive" />
-          Sync Error
-        </span>
-      );
-    }
-    return (
-      <span className="flex items-center gap-1 text-[8px] text-muted-foreground font-bold uppercase tracking-wider" title="Sign in to save changes in the cloud">
-        <span className="h-1 w-1 rounded-full bg-muted-foreground/60" />
-        Local
-      </span>
-    );
-  };
+  const renderSaveStatus = () => (
+    <span className="flex items-center gap-1 text-[8px] text-muted-foreground font-bold uppercase tracking-wider" title="Changes are saved in this browser">
+      <span className="h-1 w-1 rounded-full bg-muted-foreground/60" />
+      Saved locally
+    </span>
+  );
 
   const handleReset = () => {
     triggerConfirm({
@@ -97,7 +67,7 @@ export function EditorToolbar({
             <div className="flex flex-col gap-0.5 min-w-0">
               <div className="flex items-center gap-1.5 h-3">
                 <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Document</span>
-                {renderSyncStatus()}
+                {renderSaveStatus()}
               </div>
               <input
                 type="text"

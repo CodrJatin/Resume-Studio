@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { ThemeProvider } from "@/components/theme-provider";
-import { AuthProvider } from "@/lib/hooks/use-auth";
+import { ResumeStoreProvider } from "@/lib/hooks/use-resume-store";
 import { Toaster } from "@/components/toaster";
 import { Inter } from "next/font/google";
 import "./globals.css";
@@ -33,9 +33,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <AuthProvider>
+          <ResumeStoreProvider>
             {children}
-          </AuthProvider>
+          </ResumeStoreProvider>
           <Toaster />
         </ThemeProvider>
       </body>

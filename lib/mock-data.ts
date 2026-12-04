@@ -1,6 +1,6 @@
 import { ResumeData, UserProfile } from "./types";
 
-// Generic placeholder profile — replace with real user data once auth is wired up
+// Generic placeholder profile used until the user edits their own
 export const MOCK_PROFILE: UserProfile = {
   name: "Alex Johnson",
   email: "alex.johnson@example.com",
