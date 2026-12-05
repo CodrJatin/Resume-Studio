@@ -262,3 +262,6 @@
 }
 .landing-caret { animation: landing-blink 1s steps(1) infinite; }
 .landing ::selection { background: rgb(0 0 0 / 0.14); }
+@media (prefers-reduced-motion: reduce) {
+  .landing-caret { animation: none; }
+}

@@ -73,10 +73,10 @@ export function CommandMenu() {
   const active = store.activeResume;
 
   return (
-    <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} title="Command menu" description="Search resumes and actions">
+    <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} title="Command menu" description="Search resumes and actions" className="top-[14vh] sm:max-w-2xl">
       <Command>
         <CommandInput placeholder="Type a command or search resumes…" />
-        <CommandList className="max-h-[min(420px,60vh)]">
+        <CommandList className="max-h-[min(560px,64vh)] p-1.5">
           <CommandEmpty>Nothing matches. Try “pdf” or a resume name.</CommandEmpty>
 
           {store.resumes.length > 0 && (

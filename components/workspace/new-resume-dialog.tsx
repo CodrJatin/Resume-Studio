@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Check, CopyPlus, FilePen, LayoutTemplate, Sparkles } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Check, ChevronLeft, ChevronRight, CopyPlus, FilePen, LayoutTemplate, Sparkles } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -19,7 +19,12 @@ import { cn } from "@/lib/utils";
 type Start = "example" | "empty" | "copy";
 
 const STARTS: { id: Start; icon: React.ComponentType<{ className?: string }>; title: string; note: string }[] = [
-  { id: "example", icon: Sparkles, title: "Example entries", note: "Your details, plus sample jobs and projects to rewrite in your words." },
+  {
+    id: "example",
+    icon: Sparkles,
+    title: "Example entries",
+    note: "Your details, plus sample jobs and projects to rewrite in your words.",
+  },
   { id: "empty", icon: FilePen, title: "Blank sections", note: "Your details, with empty Experience, Education, Projects and Skills." },
   { id: "copy", icon: CopyPlus, title: "Copy a resume", note: "Everything from one you already have, to tailor for another role." },
 ];
@@ -34,11 +39,19 @@ export function NewResumeDialog() {
     <Dialog open={open} onOpenChange={ws.setNewResumeOpen}>
       <DialogContent className="max-h-[calc(100svh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-3xl">
         {/* Remount per opening, so every new resume starts from fresh choices. */}
-        {open && <NewResumeForm resumes={store.resumes} active={store.activeResume} profile={store.userProfile} onCreate={(o) => {
-          store.createNewResume(o);
-          ws.setTab("content");
-          ws.setNewResumeOpen(false);
-        }} onCancel={() => ws.setNewResumeOpen(false)} />}
+        {open && (
+          <NewResumeForm
+            resumes={store.resumes}
+            active={store.activeResume}
+            profile={store.userProfile}
+            onCreate={(o) => {
+              store.createNewResume(o);
+              ws.setTab("content");
+              ws.setNewResumeOpen(false);
+            }}
+            onCancel={() => ws.setNewResumeOpen(false)}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -109,10 +122,15 @@ function NewResumeForm({
                   onClick={() => setStart(s.id)}
                   className={cn(
                     "relative flex flex-col items-start gap-1 rounded-xl border bg-card p-3 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:opacity-50",
-                    on ? "border-brand ring-3 ring-brand/15" : "hover:border-foreground/25"
+                    on ? "border-brand ring-3 ring-brand/15" : "hover:border-foreground/25",
                   )}
                 >
-                  <span className={cn("grid size-7 place-items-center rounded-lg", on ? "bg-brand text-white" : "bg-muted text-muted-foreground")}>
+                  <span
+                    className={cn(
+                      "grid size-7 place-items-center rounded-lg",
+                      on ? "bg-brand text-white" : "bg-muted text-muted-foreground",
+                    )}
+                  >
                     <s.icon className="size-4" />
                   </span>
                   <span className="mt-1 text-[13px] font-medium">{s.title}</span>
@@ -143,34 +161,12 @@ function NewResumeForm({
           )}
         </fieldset>
 
-        <fieldset>
+        <fieldset className="min-w-0">
           <legend className="mb-2.5 flex w-full items-center gap-2 text-sm font-medium">
             <LayoutTemplate className="size-4 text-muted-foreground" /> Layout
             <span className="ml-auto text-xs font-normal text-muted-foreground">{templateDef(chosenTemplate).name}</span>
           </legend>
-          <div role="radiogroup" aria-label="Layout" className="-mx-6 flex snap-x gap-2.5 overflow-x-auto px-6 pb-2 [scrollbar-width:thin]">
-            {TEMPLATES.map((t) => {
-              const on = chosenTemplate === t.id;
-              return (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={on}
-                  aria-label={`${t.name}, ${t.note}`}
-                  onClick={() => setTemplate(t.id)}
-                  className={cn(
-                    "flex w-30 shrink-0 snap-start flex-col rounded-lg border bg-card p-1.5 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-                    on ? "border-brand ring-3 ring-brand/15" : "hover:border-foreground/25"
-                  )}
-                >
-                  <TemplatePreview resume={sample} template={t.id} />
-                  <span className="mt-1.5 truncate px-0.5 text-xs font-medium">{t.name}</span>
-                  <span className="truncate px-0.5 text-[11px] text-muted-foreground">{t.note}</span>
-                </button>
-              );
-            })}
-          </div>
+          <LayoutStrip value={chosenTemplate} onChange={setTemplate} sample={sample} />
         </fieldset>
 
         <div className="grid gap-6 sm:grid-cols-[1fr_auto]">
@@ -197,7 +193,7 @@ function NewResumeForm({
                     onClick={() => setColor(c.value)}
                     className={cn(
                       "grid size-7 place-items-center rounded-full shadow-[inset_0_0_0_1px_rgb(0_0_0/0.12)] transition-transform outline-none hover:scale-110 focus-visible:ring-3 focus-visible:ring-ring/50",
-                      on && "ring-2 ring-foreground ring-offset-2 ring-offset-background"
+                      on && "ring-2 ring-foreground ring-offset-2 ring-offset-background",
                     )}
                     style={{ backgroundColor: c.value }}
                   >
@@ -217,5 +213,114 @@ function NewResumeForm({
         <Button type="submit">Create resume</Button>
       </DialogFooter>
     </form>
+  );
+}
+
+/**
+ * The nine layouts in one row that scrolls inside the dialog: arrows and faded
+ * edges show there's more, the wheel scrolls it sideways, and it snaps per card.
+ */
+function LayoutStrip({ value, onChange, sample }: { value: TemplateId; onChange: (id: TemplateId) => void; sample: ResumeData }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [edge, setEdge] = useState({ left: false, right: false });
+
+  const measure = useCallback(() => {
+    const el = ref.current;
+    if (!el) return;
+    setEdge({ left: el.scrollLeft > 4, right: el.scrollLeft + el.clientWidth < el.scrollWidth - 4 });
+  }, []);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    // Start with the chosen layout in view.
+    el.querySelector<HTMLElement>('[aria-checked="true"]')?.scrollIntoView({ block: "nearest", inline: "center" });
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    // A plain mouse wheel scrolls the row sideways; trackpads already do.
+    const onWheel = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) <= Math.abs(e.deltaX) || el.scrollWidth <= el.clientWidth) return;
+      const atEnd = (e.deltaY > 0 && el.scrollLeft + el.clientWidth >= el.scrollWidth - 1) || (e.deltaY < 0 && el.scrollLeft <= 0);
+      if (atEnd) return;
+      e.preventDefault();
+      el.scrollBy({ left: e.deltaY });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [measure]);
+
+  const page = (dir: 1 | -1) => {
+    const el = ref.current;
+    if (el) el.scrollBy({ left: dir * el.clientWidth * 0.8, behavior: "smooth" });
+  };
+
+  const fade =
+    edge.left && edge.right
+      ? "linear-gradient(to right, transparent, #000 48px, #000 calc(100% - 48px), transparent)"
+      : edge.right
+        ? "linear-gradient(to right, #000 calc(100% - 48px), transparent)"
+        : edge.left
+          ? "linear-gradient(to right, transparent, #000 48px)"
+          : undefined;
+
+  return (
+    <div className="relative min-w-0">
+      <div
+        ref={ref}
+        role="radiogroup"
+        aria-label="Layout"
+        onScroll={measure}
+        className="flex snap-x snap-mandatory scroll-px-1 gap-2.5 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        style={{ maskImage: fade, WebkitMaskImage: fade }}
+      >
+        {TEMPLATES.map((t) => {
+          const on = value === t.id;
+          return (
+            <button
+              key={t.id}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              aria-label={`${t.name}, ${t.note}`}
+              onClick={(e) => {
+                onChange(t.id);
+                e.currentTarget.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+              }}
+              className={cn(
+                "flex w-32 shrink-0 snap-start flex-col rounded-lg border bg-card p-1.5 text-left transition-[border-color,box-shadow] outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                on ? "border-brand ring-3 ring-brand/15" : "hover:border-foreground/25",
+              )}
+            >
+              <TemplatePreview resume={sample} template={t.id} />
+              <span className="mt-1.5 truncate px-0.5 text-xs font-medium">{t.name}</span>
+              <span className="truncate px-0.5 text-[11px] text-muted-foreground">{t.note}</span>
+            </button>
+          );
+        })}
+      </div>
+      {(["left", "right"] as const).map((side) =>
+        edge[side] ? (
+          <Button
+            key={side}
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            tabIndex={-1}
+            aria-label={side === "left" ? "Earlier layouts" : "More layouts"}
+            onClick={() => page(side === "left" ? -1 : 1)}
+            className={cn(
+              "absolute top-[38%] -translate-y-1/2 rounded-full bg-background shadow-md",
+              side === "left" ? "-left-2" : "-right-2",
+            )}
+          >
+            {side === "left" ? <ChevronLeft /> : <ChevronRight />}
+          </Button>
+        ) : null,
+      )}
+    </div>
   );
 }

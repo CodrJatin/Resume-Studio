@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Bold, Italic, Link2 } from "lucide-react";
 
 import { HeroPage } from "./hero-page";
 import { TemplatePicker } from "./templates";
@@ -84,11 +84,11 @@ function Kbd({ children }: { children: React.ReactNode }) {
 }
 
 /** Numbered facts in a ruled grid. */
-function Facts({ items }: { items: { title: string; body: React.ReactNode }[] }) {
+function Facts({ items, stacked }: { items: { title: string; body: React.ReactNode }[]; stacked?: boolean }) {
   return (
-    <dl className="grid border-t border-black/12 sm:grid-cols-2 lg:grid-cols-3">
+    <dl className={`grid border-t border-black/12 ${stacked ? "" : "sm:grid-cols-2 lg:grid-cols-3"}`}>
       {items.map((p, i) => (
-        <div key={p.title} className="grid grid-cols-[2.5rem_1fr] border-b border-black/12 py-6 sm:pr-10">
+        <div key={p.title} className={`grid grid-cols-[2.5rem_1fr] border-b border-black/12 ${stacked ? "py-5" : "py-6 sm:pr-10"}`}>
           <span className="pt-[3px] font-mono text-[12px] text-[#999] tabular-nums">{String(i + 1).padStart(2, "0")}</span>
           <div>
             <dt className="text-[17px] font-medium tracking-[-0.01em]">{p.title}</dt>
@@ -223,72 +223,92 @@ export function Landing() {
       </header>
 
       <main id="main">
-        {/* Hero: what it is on the left, the thing itself on the right */}
-        <section className={`${wrap} grid gap-10 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-12 lg:pt-20`}>
-          <div className="flex flex-col lg:sticky lg:top-28 lg:col-span-5 lg:self-start lg:pt-10">
-            <h1 className={`${display} text-[3rem] leading-[0.98] text-balance sm:text-[4rem] lg:text-[4.5rem]`}>
-              Edit your resume where it’s read.
-            </h1>
-            <p className="mt-6 max-w-[30rem] text-[18px] leading-[1.6] text-[#555]">
-              A free resume builder for students and new grads. Click any line on the page and type. What you see is the PDF you send.
-            </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Button href="/studio">Open the studio</Button>
-              <Button href="/studio?new=1" variant="line">
-                Start a new resume
-              </Button>
-            </div>
-            <p className="mt-4 text-[14px] text-[#777]">Free. No account. Saved in your browser.</p>
+        {/* Hero: the headline is mid-edit, the way a line looks in the studio */}
+        <section className={`${wrap} flex flex-col items-center pt-24 pb-4 text-center sm:pt-32 lg:pt-36`}>
+          <h1 className={`${display} max-w-[13ch] text-[3.1rem] leading-[1] text-balance sm:text-[5rem] lg:text-[6.75rem]`}>
+            Edit your{" "}
+            <span className="relative isolate inline-block">
+              <span aria-hidden className="absolute -inset-x-[0.05em] top-[0.1em] bottom-[0.02em] -z-10 rounded-[0.06em] bg-black/[0.08]" />
+              resume
+              <span
+                aria-hidden
+                className="absolute bottom-full left-1/2 mb-1.5 hidden -translate-x-1/2 sm:flex items-center gap-0.5 rounded-lg bg-black p-1 text-white shadow-[0_10px_24px_-8px_rgb(0_0_0/0.5)] sm:mb-2.5"
+              >
+                <span className="grid size-7 place-items-center rounded-md bg-white/20 sm:size-8">
+                  <Bold className="size-3.5 sm:size-4" />
+                </span>
+                <span className="grid size-7 place-items-center sm:size-8">
+                  <Italic className="size-3.5 sm:size-4" />
+                </span>
+                <span className="grid size-7 place-items-center sm:size-8">
+                  <Link2 className="size-3.5 sm:size-4" />
+                </span>
+              </span>
+            </span>{" "}
+            where it’s read.
+            <span aria-hidden className="landing-caret ml-[0.05em] inline-block h-[0.8em] w-[0.055em] translate-y-[0.06em] bg-black" />
+          </h1>
+          <p className="mt-7 max-w-[34rem] text-[18px] leading-[1.6] text-[#555] sm:mt-9">
+            A free resume builder for students and new grads. Click any line on the page and type. What you see is the PDF you send.
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <Button href="/studio">Open the studio</Button>
+            <Button href="/studio?new=1" variant="line">
+              Start a new resume
+            </Button>
           </div>
-
-          <div className="lg:col-span-7">
-            <div className="rounded-[20px] bg-[#f2f2f2] px-2.5 py-5 sm:rounded-[24px] sm:px-10 sm:py-12">
-              <HeroPage />
-            </div>
-            <p className="mt-3 text-[14px] text-[#777]">This page is editable. Click any line and type.</p>
-          </div>
+          <p className="mt-4 text-[14px] text-[#777]">Free. No account. Saved in your browser.</p>
         </section>
 
         {/* Editing */}
-        <section aria-labelledby="editing" className={`${wrap} scroll-mt-20 pt-28 sm:pt-36`}>
+        <section aria-labelledby="editing" className={`${wrap} scroll-mt-20 pt-24 sm:pt-32`}>
           <SectionHead id="editing" title="No form beside a preview.">
             What you click is what you send. Select an entry, click its text again and you’re typing in the finished layout, with the
             spacing, fonts and page breaks already right.
           </SectionHead>
-          <div className="mt-10 lg:mt-14">
-            <Facts
-              items={[
-                {
-                  title: "Enter for a new bullet",
-                  body: "The line splits where the cursor is, the way any editor works.",
-                },
-                {
-                  title: "Formatting that behaves",
-                  body: (
-                    <>
-                      <Kbd>Ctrl B</Kbd> <Kbd>Ctrl I</Kbd> <Kbd>Ctrl K</Kbd> act on the word under the cursor or what you selected. No stray
-                      asterisks.
-                    </>
-                  ),
-                },
-                {
-                  title: "A toolbar that follows you",
-                  body: "Move, hide, duplicate or delete the entry you picked. Moves that can’t happen are greyed out.",
-                },
-                {
-                  title: "Fit to one page",
-                  body: "One click tightens spacing and type until it fits, so you can cut instead of squeeze.",
-                },
-                {
-                  title: "Versions and undo",
-                  body: "Save a version before a big rewrite and go back to it whenever you like.",
-                },
-                {
-                  title: "One resume per role",
-                  body: "Copy a resume to tailor it for a posting, and keep the original as it was.",
-                },
-              ]}
-            />
+          <div className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-12 lg:gap-12">
+            <div className="lg:col-span-7">
+              <div className="rounded-[20px] bg-[#f2f2f2] px-2.5 py-5 sm:rounded-[24px] sm:px-10 sm:py-12">
+                <HeroPage />
+              </div>
+              <p className="mt-3 text-[14px] text-[#777]">Try it: this page is editable. Click any line and type.</p>
+            </div>
+            <div className="lg:col-span-5">
+              <Facts
+                stacked
+                items={[
+                  {
+                    title: "Enter for a new bullet",
+                    body: "The line splits where the cursor is, the way any editor works.",
+                  },
+                  {
+                    title: "Formatting that behaves",
+                    body: (
+                      <>
+                        <Kbd>Ctrl B</Kbd> <Kbd>Ctrl I</Kbd> <Kbd>Ctrl K</Kbd> act on the word under the cursor or what you selected. No
+                        stray asterisks.
+                      </>
+                    ),
+                  },
+                  {
+                    title: "A toolbar that follows you",
+                    body: "Move, hide, duplicate or delete the entry you picked. Moves that can’t happen are greyed out.",
+                  },
+                  {
+                    title: "Fit to one page",
+                    body: "One click tightens spacing and type until it fits, so you can cut instead of squeeze.",
+                  },
+                  {
+                    title: "Versions and undo",
+                    body: "Save a version before a big rewrite and go back to it whenever you like.",
+                  },
+                  {
+                    title: "One resume per role",
+                    body: "Copy a resume to tailor it for a posting, and keep the original as it was.",
+                  },
+                ]}
+              />
+            </div>
           </div>
         </section>
 

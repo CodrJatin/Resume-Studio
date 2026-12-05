@@ -279,17 +279,32 @@ export function HeroPage() {
     { id: 12, text: "Migrated a legacy jQuery codebase to React, improving load time by 50%" },
   ]);
 
-  // The intro: the last Acme bullet types itself, once.
+  // The intro: the last Acme bullet types itself, once, when the page comes into view.
+  const page = useRef<HTMLElement>(null);
   const [typed, setTyped] = useState<string | null>("");
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setTyped(null);
+    const el = page.current;
+    if (!el || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return setTyped(null);
+    let t = 0;
     let i = 0;
-    let t = window.setTimeout(function tick() {
+    const tick = () => {
       i++;
       setTyped(DEMO_TEXT.slice(0, i));
       t = i < DEMO_TEXT.length ? window.setTimeout(tick, 38 + Math.random() * 55) : window.setTimeout(() => setTyped(null), 1800);
-    }, 1100);
-    return () => window.clearTimeout(t);
+    };
+    const io = new IntersectionObserver(
+      ([e]) => {
+        if (!e.isIntersecting) return;
+        io.disconnect();
+        t = window.setTimeout(tick, 500);
+      },
+      { threshold: 0.5 }
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      window.clearTimeout(t);
+    };
   }, []);
   const stopIntro = () => setTyped(null);
 
@@ -300,6 +315,7 @@ export function HeroPage() {
   return (
     <div className="relative">
       <article
+        ref={page}
         aria-label="A sample resume. Click any line to edit it."
         onPointerDown={stopIntro}
         onKeyDown={stopIntro}
