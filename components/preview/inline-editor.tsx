@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Bold, Italic, Link2 } from "lucide-react";
 
-import { toggleEmphasis } from "@/components/editor/rich-textarea";
+import { applyFormat, formatHint, formatState, type FormatAction, type FormatState } from "@/lib/resume/format";
 import { useWorkspace, type InlineTarget } from "@/components/workspace/workspace-context";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
+import { cn } from "@/lib/utils";
 import type { PersonalInfo, ResumeData, ResumeItem } from "@/lib/types";
 
 const MARKER = /^\s*(?:[-–•▪◦●*]\s+)/;
@@ -102,6 +103,12 @@ export function InlineEditor({
   const { inline, setInline, zoom } = ws;
   const ref = useRef<HTMLTextAreaElement>(null);
   const original = useRef<{ key: string; value: string } | null>(null);
+  /** What bold, italic and link would act on, and whether each is on. */
+  const [fmt, setFmt] = useState<FormatState | null>(null);
+  const refreshFmt = () => {
+    const el = ref.current;
+    if (el) setFmt(formatState(el.value, el.selectionStart, el.selectionEnd));
+  };
   const [box, setBox] = useState<{ x: number; y: number; w: number; h: number; css: React.CSSProperties } | null>(null);
 
   const value = inline ? readValue(resume, inline) : null;
@@ -204,21 +211,16 @@ export function InlineEditor({
     if (caret !== undefined) requestAnimationFrame(() => ref.current?.setSelectionRange(caret, caret));
   };
 
-  const format = (action: "bold" | "italic" | "link") => {
+  const format = (action: FormatAction) => {
     const el = ref.current;
     if (!el) return;
-    const { selectionStart: a, selectionEnd: b, value: v } = el;
-    if (action === "link") {
-      const label = v.slice(a, b) || "link text";
-      const out = v.slice(0, a) + `[${label}](https://)` + v.slice(b);
-      const urlAt = a + label.length + 3;
-      set(out);
-      requestAnimationFrame(() => el.setSelectionRange(urlAt, urlAt + 8));
-      return;
-    }
-    const next = toggleEmphasis(v, a, b, action === "bold" ? 2 : 1);
+    const next = applyFormat(el.value, el.selectionStart, el.selectionEnd, action);
+    if (!next) return;
     set(next.value);
-    requestAnimationFrame(() => el.setSelectionRange(next.start, next.end));
+    requestAnimationFrame(() => {
+      el.setSelectionRange(next.start, next.end);
+      refreshFmt();
+    });
   };
 
   const onKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -312,19 +314,30 @@ export function InlineEditor({
               ["italic", Italic, "Italic (Ctrl I)"],
               ["link", Link2, "Link (Ctrl K)"],
             ] as const
-          ).map(([action, Icon, title]) => (
-            <button
-              key={action}
-              type="button"
-              aria-label={title}
-              title={title}
-              onMouseDown={(e) => e.preventDefault()}
-              onClick={() => format(action)}
-              className="grid size-7 place-items-center rounded-md outline-none hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/50 [&_svg]:size-4"
-            >
-              <Icon />
-            </button>
-          ))}
+          ).map(([action, Icon, title]) => {
+            const idle = !fmt?.target;
+            const on = !idle && fmt![action];
+            const tip = idle ? formatHint(action) : on ? (action === "link" ? "Remove link" : `Remove ${action}`) : title;
+            return (
+              <button
+                key={action}
+                type="button"
+                aria-label={title}
+                aria-pressed={action === "link" ? undefined : on}
+                aria-disabled={idle || undefined}
+                title={tip}
+                onMouseDown={(e) => e.preventDefault()}
+                onClick={() => !idle && format(action)}
+                className={cn(
+                  "grid size-7 place-items-center rounded-md outline-none hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/50 [&_svg]:size-4",
+                  on && "bg-white/18 text-white",
+                  idle && "cursor-default text-zinc-500 hover:bg-transparent"
+                )}
+              >
+                <Icon />
+              </button>
+            );
+          })}
           <span className="px-1.5 text-[11px] text-zinc-400">{kind === "line" ? "Enter: new bullet" : "Shift Enter: new line"}</span>
         </div>
       )}
@@ -334,7 +347,12 @@ export function InlineEditor({
         value={value}
         rows={1}
         spellCheck
-        onChange={(e) => set(e.target.value)}
+        onChange={(e) => {
+          set(e.target.value);
+          setFmt(formatState(e.target.value, e.target.selectionStart, e.target.selectionEnd));
+        }}
+        onSelect={refreshFmt}
+        onFocus={refreshFmt}
         onKeyDown={onKeyDown}
         onBlur={close}
         onClick={(e) => e.stopPropagation()}
