@@ -194,10 +194,49 @@ function ItemMenu({ name, onDuplicate, onDelete }: { name: string; onDuplicate: 
   );
 }
 
-function EntryEditor({ section, item, index, open, onToggle, onChange, onDuplicate, onDelete }: { section: ResumeSection; item: ResumeItem; index: number; open: boolean; onToggle: () => void } & ItemHandlers) {
+/** The fields of one entry, shared by the section card and the page selection view. */
+export function EntryFields({ section, item, onChange, className }: { section: ResumeSection; item: ResumeItem; onChange: (patch: Partial<ResumeItem>) => void; className?: string }) {
   const def = sectionDef(section.type);
   const f = def.fields;
   const ph = def.placeholder ?? {};
+  const isTags = def.kind === "tags";
+  if (def.kind === "pairs")
+    return (
+      <FieldGrid className={className}>
+        <Field label={f.title} placeholder={ph.title} value={item.title ?? ""} onChange={(v) => onChange({ title: v })} />
+        {f.subtitle && <Field label={f.subtitle} placeholder={ph.subtitle} suggestions={LEVELS} value={item.subtitle ?? ""} onChange={(v) => onChange({ subtitle: v })} />}
+      </FieldGrid>
+    );
+  return (
+    <FieldGrid className={className}>
+      {isTags ? (
+        <>
+          <Field wide label={f.title} hint="optional" placeholder={ph.title} value={item.title ?? ""} onChange={(v) => onChange({ title: v })} />
+          <Field wide multiline rows={3} label={f.description ?? "Items"} hint="comma separated" placeholder={ph.description} value={item.description ?? ""} onChange={(v) => onChange({ description: v })} />
+        </>
+      ) : (
+        <>
+          <Field label={f.title} placeholder={ph.title} value={item.title ?? ""} onChange={(v) => onChange({ title: v })} />
+          {f.subtitle && <Field label={f.subtitle} placeholder={ph.subtitle} value={item.subtitle ?? ""} onChange={(v) => onChange({ subtitle: v })} />}
+          {f.dates && (
+            <>
+              <Field label="Start" placeholder="May 2023" value={item.startDate ?? ""} onChange={(v) => onChange({ startDate: v })} />
+              <Field label="End" placeholder="Present" suggestions={DATE_SUGGESTIONS} value={item.endDate ?? ""} onChange={(v) => onChange({ endDate: v })} />
+            </>
+          )}
+          {f.location && <Field wide={!f.url} label={f.location} placeholder={ph.location} value={item.location ?? ""} onChange={(v) => onChange({ location: v })} />}
+          {f.url && <Field wide={!f.location} label="Link" placeholder="github.com/you/project" value={item.url ?? ""} onChange={(v) => onChange({ url: v })} />}
+          {f.description && (
+            <RichTextarea label={f.description} hint="one bullet per line" rows={4} value={item.description ?? ""} onChange={(v) => onChange({ description: v })} />
+          )}
+        </>
+      )}
+    </FieldGrid>
+  );
+}
+
+function EntryEditor({ section, item, index, open, onToggle, onChange, onDuplicate, onDelete }: { section: ResumeSection; item: ResumeItem; index: number; open: boolean; onToggle: () => void } & ItemHandlers) {
+  const def = sectionDef(section.type);
   const isTags = def.kind === "tags";
   const preview = (item.description ?? "").split(",").map((t) => t.trim()).filter(Boolean).slice(0, 3).join(", ");
   const heading = item.title?.trim() || (isTags ? preview || `Group ${index + 1}` : `Entry ${index + 1}`);
@@ -224,32 +263,7 @@ function EntryEditor({ section, item, index, open, onToggle, onChange, onDuplica
         <VisibilityToggle hidden={item.hidden} name={heading} onToggle={() => onChange({ hidden: !item.hidden || undefined })} />
         <ItemMenu name={heading} onDuplicate={onDuplicate} onDelete={onDelete} />
       </div>
-      {open && (
-        <FieldGrid className="px-3 pb-3.5">
-          {isTags ? (
-            <>
-              <Field wide label={f.title} hint="optional" placeholder={ph.title} value={item.title ?? ""} onChange={(v) => onChange({ title: v })} />
-              <Field wide multiline rows={3} label={f.description ?? "Items"} hint="comma separated" placeholder={ph.description} value={item.description ?? ""} onChange={(v) => onChange({ description: v })} />
-            </>
-          ) : (
-            <>
-              <Field label={f.title} placeholder={ph.title} value={item.title ?? ""} onChange={(v) => onChange({ title: v })} />
-              {f.subtitle && <Field label={f.subtitle} placeholder={ph.subtitle} value={item.subtitle ?? ""} onChange={(v) => onChange({ subtitle: v })} />}
-              {f.dates && (
-                <>
-                  <Field label="Start" placeholder="May 2023" value={item.startDate ?? ""} onChange={(v) => onChange({ startDate: v })} />
-                  <Field label="End" placeholder="Present" suggestions={DATE_SUGGESTIONS} value={item.endDate ?? ""} onChange={(v) => onChange({ endDate: v })} />
-                </>
-              )}
-              {f.location && <Field wide={!f.url} label={f.location} placeholder={ph.location} value={item.location ?? ""} onChange={(v) => onChange({ location: v })} />}
-              {f.url && <Field wide={!f.location} label="Link" placeholder="github.com/you/project" value={item.url ?? ""} onChange={(v) => onChange({ url: v })} />}
-              {f.description && (
-                <RichTextarea label={f.description} hint="one bullet per line" rows={4} value={item.description ?? ""} onChange={(v) => onChange({ description: v })} />
-              )}
-            </>
-          )}
-        </FieldGrid>
-      )}
+      {open && <EntryFields section={section} item={item} onChange={onChange} className="px-3 pb-3.5" />}
     </div>
   );
 }

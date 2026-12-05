@@ -63,7 +63,7 @@ export function toCss(style?: Style): React.CSSProperties {
 }
 
 const hlAttrs = (hl?: HL) =>
-  hl ? { "data-sec": hl.sec, "data-item": hl.item, "data-field": hl.field } : undefined;
+  hl ? { "data-sec": hl.sec, "data-item": hl.item, "data-field": hl.field, "data-part": hl.part } : undefined;
 
 const BOX_BASE: React.CSSProperties = {
   display: "flex",

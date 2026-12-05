@@ -46,7 +46,7 @@ const run = (s: string, i: number, step: 1 | -1) => {
  * around the selection to know what is on, then add or remove just the
  * markers for the style being toggled. Never inserts placeholder words.
  */
-function toggleEmphasis(value: string, a: number, b: number, size: 1 | 2): { value: string; start: number; end: number; empty?: boolean } {
+export function toggleEmphasis(value: string, a: number, b: number, size: 1 | 2): { value: string; start: number; end: number; empty?: boolean } {
   // A selection that includes its own markers ("**word**") counts as the inner text.
   const lead = Math.min(run(value, a, 1), Math.max(0, b - a - 1));
   const trail = Math.min(run(value, b, -1), Math.max(0, b - a - lead - 1));

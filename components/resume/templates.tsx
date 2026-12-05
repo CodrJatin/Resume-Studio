@@ -612,9 +612,9 @@ function MeridianSideEntry({ it, t }: { it: ViewSection["items"][number]; t: Tok
     <Box hl={{ item: it.id }} keep style={{ gap: 0.5 }}>
       {date ? <Text style={{ fontSize: fs, lineHeight: t.lh, color: t.ink }}>{date}</Text> : null}
       {it.subtitle?.trim() && it.title?.trim() ? (
-        <Text style={{ fontSize: fs, lineHeight: t.lh, color: t.ink, fontWeight: 700 }}>{it.subtitle}</Text>
+        <Text hl={{ part: "subtitle" }} style={{ fontSize: fs, lineHeight: t.lh, color: t.ink, fontWeight: 700 }}>{it.subtitle}</Text>
       ) : null}
-      <Text style={{ fontSize: fs, lineHeight: t.lh, color: it.subtitle?.trim() && it.title?.trim() ? t.muted : t.ink, fontWeight: it.subtitle?.trim() && it.title?.trim() ? 400 : 700 }}>
+      <Text hl={{ part: it.title?.trim() ? "title" : "subtitle" }} style={{ fontSize: fs, lineHeight: t.lh, color: it.subtitle?.trim() && it.title?.trim() ? t.muted : t.ink, fontWeight: it.subtitle?.trim() && it.title?.trim() ? 400 : 700 }}>
         {it.title?.trim() || it.subtitle}
       </Text>
       {it.location?.trim() ? <Text style={{ fontSize: fs, lineHeight: t.lh, color: t.muted }}>{it.location}</Text> : null}
@@ -671,8 +671,8 @@ function Meridian({ r }: { r: ResumeData }) {
         <Box style={{ gap: t.s(0.35) }}>
           {s.items.map((it) => (
             <Box key={it.id} hl={{ item: it.id }} style={{ flexDirection: "row", justifyContent: "space-between", gap: 6 }}>
-              <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.ink }}>{it.title}</Text>
-              {it.subtitle ? <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.muted }}>{it.subtitle}</Text> : null}
+              <Text hl={{ part: "title" }} style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.ink }}>{it.title}</Text>
+              {it.subtitle ? <Text hl={{ part: "subtitle" }} style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.muted }}>{it.subtitle}</Text> : null}
             </Box>
           ))}
         </Box>
@@ -712,8 +712,8 @@ function Meridian({ r }: { r: ResumeData }) {
               style={{ borderLeftWidth: 0.75, borderLeftColor: t.rule, paddingLeft: t.size.body * 1.5, paddingBottom: i === s.items.length - 1 ? 0 : t.s(1.7) }}
             >
               <Box style={{ position: "absolute", left: -dot - 0.4, top: t.size.body * t.lh * 0.5 - dot, width: dot * 2, height: dot * 2, borderRadius: dot, backgroundColor: t.accent }} />
-              {a ? <Text style={{ fontSize: t.size.body, lineHeight: t.lh, color: t.ink, fontWeight: 700 }}>{a}</Text> : null}
-              {b ? <Text style={{ fontSize: t.size.body, lineHeight: t.lh, color: t.body }}>{b}</Text> : null}
+              {a ? <Text hl={{ part: (orgFirst ? it.subtitle?.trim() : !it.title?.trim()) ? "subtitle" : "title" }} style={{ fontSize: t.size.body, lineHeight: t.lh, color: t.ink, fontWeight: 700 }}>{a}</Text> : null}
+              {b ? <Text hl={{ part: orgFirst ? "title" : "subtitle" }} style={{ fontSize: t.size.body, lineHeight: t.lh, color: t.body }}>{b}</Text> : null}
               {meta ? <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.muted }}>{meta}</Text> : null}
               {it.url?.trim() ? (
                 <Text style={{ fontSize: t.size.small, lineHeight: t.lh, color: t.muted }}>

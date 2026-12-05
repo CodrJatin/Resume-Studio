@@ -261,3 +261,13 @@ export function scoreLabel(score: number) {
   if (score >= 55) return "Getting there";
   return "Needs work";
 }
+
+const SEVERITY_ORDER: Severity[] = ["fix", "improve", "tip"];
+
+/**
+ * Number the issues that point at something on the page, in the order the
+ * Review tab lists them, so a marker on the page and its row share a number.
+ */
+export function pinnedIssues(review: Review): { issue: Issue; n: number }[] {
+  return SEVERITY_ORDER.flatMap((s) => review.issues.filter((i) => i.severity === s && i.section)).map((issue, i) => ({ issue, n: i + 1 }));
+}
