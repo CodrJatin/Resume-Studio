@@ -119,14 +119,14 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 export const ZOOM_MIN = 0.4;
 export const ZOOM_MAX = 2;
 
-const STUDIO = "/studio";
+const STUDIO = "/";
 const resumeUrl = (id: string) => `${STUDIO}?r=${encodeURIComponent(id)}`;
 
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const store = useResumeStore();
   const { activeResume, updateActiveResume } = store;
 
-  /* ─── Home or a resume, mirrored in the URL (/studio or /studio?r=<id>) ─── */
+  /* ─── Home or a resume, mirrored in the URL (/ or /?r=<id>) ─── */
   const [home, setHome] = useState(true);
   const storeOpen = store.openResume;
   const openResume = useCallback(

@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   devIndicators: { position: "bottom-right" },
   // The dashboard now lives in the sidebar; keep old links working.
   async redirects() {
-    return [{ source: "/dashboard", destination: "/studio", permanent: true }];
+    return [{ source: "/dashboard", destination: "/", permanent: true }];
   },
 };
 

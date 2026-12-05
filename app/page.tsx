@@ -1,18 +1,5 @@
-import type { Metadata } from "next";
-
-import { Landing } from "@/components/landing/landing";
-
-export const metadata: Metadata = {
-  metadataBase: new URL("https://resume-studio-tds.vercel.app"),
-  title: "Resume Studio: edit your resume right on the page",
-  description:
-    "A free resume editor for students and new grads. Click any line of your resume and type, switch between nine templates, fix what the checks point at, and download a PDF. No account, no server, no tracking.",
-  openGraph: {
-    title: "Resume Studio",
-    description: "Edit your resume right on the page. Free, with no account.",
-  },
-};
+import { Workspace } from "@/components/workspace/workspace";
 
 export default function Home() {
-  return <Landing />;
+  return <Workspace />;
 }

@@ -77,7 +77,7 @@ export function SharedResume() {
                 {state.status === "error" ? state.message : "Share links carry the resume after the # in the address. This one is empty."}
               </p>
               <Button asChild variant="outline" className="mt-1">
-                <Link href="/studio">Open Resume Studio</Link>
+                <Link href="/">Open Resume Studio</Link>
               </Button>
             </div>
           </div>
@@ -120,7 +120,7 @@ function Actions({ resume }: { resume: ResumeData }) {
         size="sm"
         onClick={() => {
           const id = addResume(resume, "Saved to your resumes");
-          router.push(`/studio?r=${encodeURIComponent(id)}`);
+          router.push(`/?r=${encodeURIComponent(id)}`);
         }}
       >
         <CopyPlus /> Save a copy

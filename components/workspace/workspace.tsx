@@ -65,7 +65,7 @@ function Shortcuts() {
   return null;
 }
 
-/** /studio?new=1 (the landing page's "Start a new resume") opens the New resume dialog once. */
+/** ?new=1 in the URL opens the New resume dialog once, for links that start a resume. */
 function NewFromLink() {
   const { mounted } = useResumeStore();
   const { setNewResumeOpen } = useWorkspace();

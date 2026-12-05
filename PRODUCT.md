@@ -21,11 +21,10 @@ Used on a laptop while applying (a job board in another tab), sometimes on a pho
 - Nine templates (Classic, Modern, Minimal, Professional, Creative, Compact, Executive, Timeline, Meridian); seven embedded typefaces; any accent colour; A4 or US Letter; Fit to 1 page.
 - Review: a score and fixes numbered on the page; job match against a pasted posting.
 - PDF download with fonts embedded (same templates as the preview); print; Markdown, plain text, JSON Resume export; share links; import of backups and PDFs made here.
-- Storage is the browser's localStorage only. The app lives at /studio; / is the landing page.
+- Storage is the browser's localStorage only. The app lives at /: it opens on Home (every resume), and /?r=<id> is a resume's editor. There is no landing page; features are shown on Home.
 
 ## Brand Commitments
 - Name: Resume Studio. Logo: the two stacked pages mark (components/workspace/brand-mark.tsx).
-- Landing palette: black and white only (with greys). No accent colour, no video.
 - Allowed claims: free to use; no account, no server, no tracking; nine templates. Link "Source on GitHub" (https://github.com/codrjatin/Resume-Studio) without calling it open source (no license chosen yet).
 
 ## Evidence on Hand
