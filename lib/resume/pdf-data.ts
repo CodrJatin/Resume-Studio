@@ -8,6 +8,7 @@ import { decodeShare, encodeShare } from "./share";
  * It's the same compact, compressed form a share link uses, and holds only
  * what is on the page: no photo, hidden entries or job notes.
  */
+// The key holding the resume inside the PDF. Kept from the old name so earlier PDFs still open.
 const KEY = "ResumeStudio";
 
 export async function embedResume(pdf: ArrayBuffer, r: ResumeData): Promise<Uint8Array> {
@@ -17,7 +18,7 @@ export async function embedResume(pdf: ArrayBuffer, r: ResumeData): Promise<Uint
   const name = r.personalInfo.name.trim();
   doc.setTitle(name ? `${name} – Resume` : r.title);
   if (name) doc.setAuthor(name);
-  doc.setCreator("Resume Studio");
+  doc.setCreator("Resume Lib");
   const info = doc.context.lookup(doc.context.trailerInfo.Info, PDFDict);
   info.set(PDFName.of(KEY), PDFString.of(await encodeShare(r)));
   return doc.save({ useObjectStreams: false, updateFieldAppearances: false });
@@ -36,7 +37,7 @@ export async function readResumeFromPdf(file: Blob): Promise<ResumeData> {
     throw new Error("That file couldn’t be read as a PDF.");
   }
   if (!token) {
-    throw new Error("This PDF wasn’t made with Resume Studio, or was saved again by another app. Only Resume Studio PDFs can be opened for now.");
+    throw new Error("This PDF wasn’t made with Resume Lib, or was saved again by another app. Only Resume Lib PDFs can be opened for now.");
   }
   return decodeShare(token);
 }

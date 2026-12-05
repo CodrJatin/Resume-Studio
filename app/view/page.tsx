@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { SharedResume } from "@/components/share/shared-resume";
 
 export const metadata: Metadata = {
-  title: "Shared resume · Resume Studio",
+  title: "Shared resume · Resume Lib",
   // The resume lives in the link's #fragment; there is nothing here for search engines.
   robots: { index: false, follow: false },
 };

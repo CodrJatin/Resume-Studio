@@ -73,16 +73,16 @@ export function CommandMenu() {
   const active = store.activeResume;
 
   return (
-    <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} title="Command menu" description="Search resumes and actions">
+    <CommandDialog open={commandOpen} onOpenChange={setCommandOpen} title="Command menu" description="Search resumes and actions" className="top-[14vh] sm:max-w-2xl">
       <Command>
         <CommandInput placeholder="Type a command or search resumes…" />
-        <CommandList className="max-h-[min(420px,60vh)]">
+        <CommandList className="max-h-[min(560px,64vh)] p-1.5">
           <CommandEmpty>Nothing matches. Try “pdf” or a resume name.</CommandEmpty>
 
           {store.resumes.length > 0 && (
             <CommandGroup heading="Resumes">
               {store.resumes.map((r) => (
-                <CommandItem key={r.id} value={`resume ${r.title} ${r.id}`} onSelect={run(() => store.openResume(r.id))}>
+                <CommandItem key={r.id} value={`resume ${r.title} ${r.id}`} onSelect={run(() => ws.openResume(r.id))}>
                   <ResumeChip color={r.themeColor} className="h-5 w-4 py-0.5" />
                   <span className="truncate">{r.title}</span>
                   {r.id === active?.id && <CommandShortcut>Open</CommandShortcut>}
@@ -93,7 +93,7 @@ export function CommandMenu() {
 
           <CommandSeparator />
           <CommandGroup heading="Actions">
-            <CommandItem onSelect={run(store.createNewResume)}>
+            <CommandItem onSelect={run(() => ws.setNewResumeOpen(true))}>
               <Plus /> New resume
             </CommandItem>
             {active && (
@@ -170,7 +170,7 @@ export function CommandMenu() {
             </CommandItem>
             <CommandItem
               onSelect={run(() =>
-                downloadJSON(`resume-studio-backup-${new Date().toLocaleDateString("en-CA")}`, store.exportBackup())
+                downloadJSON(`resume-lib-backup-${new Date().toLocaleDateString("en-CA")}`, store.exportBackup())
               )}
             >
               <HardDriveDownload /> Export backup

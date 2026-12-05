@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Resume Studio — a drafting table.
+ * Resume Lib — a drafting table.
  * Graphite neutrals for the chrome; the only colour comes from the open
  * resume's own accent (--brand, set at runtime on <html>).
  */
@@ -190,6 +190,29 @@
 .paper :is([data-sec], [data-item], [data-field])[data-lit="true"] {
   outline-color: var(--paper-accent);
   background-color: color-mix(in oklab, var(--paper-accent) 7%, transparent);
+}
+
+/* Edit mode: what's selected holds its outline; its text can be clicked into */
+.paper[data-mode="edit"] :is([data-sec], [data-item], [data-field])[data-selected="true"] {
+  outline-color: var(--paper-accent);
+  outline-style: solid;
+}
+.paper[data-mode="edit"] [data-selected="true"] [data-part],
+.paper[data-mode="edit"] :is([data-field="name"], [data-field="headline"], [data-field="summary"])[data-selected="true"] {
+  cursor: text;
+  border-radius: 2px;
+}
+.paper[data-mode="edit"] [data-selected="true"] [data-part]:hover,
+.paper[data-mode="edit"] :is([data-field="name"], [data-field="headline"], [data-field="summary"])[data-selected="true"]:hover {
+  background-color: color-mix(in oklab, var(--paper-accent) 9%, transparent);
+}
+
+/* Preview mode: the page is just the page */
+.paper[data-mode="preview"] :is([data-sec], [data-item], [data-field]) {
+  cursor: default;
+}
+.paper[data-mode="preview"] :is([data-sec], [data-item], [data-field]):hover:not([data-lit="true"]) {
+  outline-color: transparent;
 }
 
 /* On accent-filled sidebars and banners, the accent outline would vanish: use white */

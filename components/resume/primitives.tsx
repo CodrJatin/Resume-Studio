@@ -16,6 +16,8 @@ export interface HL {
   sec?: string;
   item?: string;
   field?: string;
+  /** Which part of an entry this text shows ("title", "subtitle", "line:2"), for typing on the page. */
+  part?: string;
 }
 
 export type IconName = "email" | "phone" | "location" | "linkedin" | "github" | "website" | "link";

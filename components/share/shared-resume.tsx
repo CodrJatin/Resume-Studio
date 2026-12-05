@@ -47,7 +47,7 @@ export function SharedResume() {
         <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
           <Link href="/" className="flex items-center gap-2 rounded-md text-sm font-semibold tracking-tight outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
             <BrandMark />
-            <span className="hidden sm:inline">Resume Studio</span>
+            <span className="hidden sm:inline">Resume Lib</span>
           </Link>
           {resume && (
             <span className="min-w-0 truncate border-l pl-3 text-sm text-muted-foreground">
@@ -77,7 +77,7 @@ export function SharedResume() {
                 {state.status === "error" ? state.message : "Share links carry the resume after the # in the address. This one is empty."}
               </p>
               <Button asChild variant="outline" className="mt-1">
-                <Link href="/">Open Resume Studio</Link>
+                <Link href="/">Open Resume Lib</Link>
               </Button>
             </div>
           </div>
@@ -119,8 +119,8 @@ function Actions({ resume }: { resume: ResumeData }) {
       <Button
         size="sm"
         onClick={() => {
-          addResume(resume, "Saved to your resumes");
-          router.push("/");
+          const id = addResume(resume, "Saved to your resumes");
+          router.push(`/?r=${encodeURIComponent(id)}`);
         }}
       >
         <CopyPlus /> Save a copy

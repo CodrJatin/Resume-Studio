@@ -2,12 +2,11 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { Eye, FilePlus2, HardDriveUpload, Pencil } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditorPanel } from "@/components/editor/editor-panel";
 import { AddSectionDialog } from "@/components/editor/add-section-dialog";
@@ -17,11 +16,13 @@ import { chromeAccent } from "@/lib/accent";
 import { SectionType } from "@/lib/types";
 import { newSection } from "@/lib/resume/sections";
 import { AppSidebar } from "./app-sidebar";
-import { BrandMark } from "./brand-mark";
 import { CommandMenu } from "./command-menu";
 import { ConfirmDialog } from "./confirm-dialog";
+import { DocHeader } from "./doc-header";
+import { HomeView } from "./home-view";
 import { ProfileSheet } from "./profile-sheet";
 import { ShareDialog } from "./share-dialog";
+import { NewResumeDialog } from "./new-resume-dialog";
 import { WorkspaceProvider, useWorkspace, type MobileView } from "./workspace-context";
 
 const WIDE_QUERY = "(min-width: 1024px)";
@@ -43,7 +44,7 @@ function Shortcuts() {
   const ws = useWorkspace();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || !activeResume) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || !activeResume || ws.home) return;
       // Leave dialogs (command menu, confirmations) to their own keys.
       if ((e.target as HTMLElement)?.closest?.("[role=dialog]")) return;
       const k = e.key.toLowerCase();
@@ -64,6 +65,21 @@ function Shortcuts() {
   return null;
 }
 
+/** ?new=1 in the URL opens the New resume dialog once, for links that start a resume. */
+function NewFromLink() {
+  const { mounted } = useResumeStore();
+  const { setNewResumeOpen } = useWorkspace();
+  useEffect(() => {
+    if (!mounted) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("new") !== "1") return;
+    url.searchParams.delete("new");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    setNewResumeOpen(true);
+  }, [mounted, setNewResumeOpen]);
+  return null;
+}
+
 /** The chrome borrows the open resume's accent colour. */
 function AccentSync() {
   const { activeResume } = useResumeStore();
@@ -78,34 +94,6 @@ function AccentSync() {
   }, [color, resolvedTheme]);
 
   return null;
-}
-
-function EmptyState() {
-  const { createNewResume } = useResumeStore();
-  return (
-    <div className="mat flex flex-1 flex-col">
-      <header className="flex h-14 items-center border-b bg-background px-3">
-        <SidebarTrigger className="text-muted-foreground" />
-      </header>
-      <div className="grid flex-1 place-items-center p-6">
-        <div className="flex max-w-sm flex-col items-center rounded-2xl border bg-background p-8 text-center shadow-sm">
-          <BrandMark className="size-10" />
-          <h1 className="mt-4 text-lg font-semibold tracking-tight">No resumes in this browser</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            Start a new one from your default profile, or restore a backup from the sidebar.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Button onClick={createNewResume}>
-              <FilePlus2 /> New resume
-            </Button>
-            <Button variant="outline" onClick={() => document.querySelector<HTMLInputElement>('input[type="file"]')?.click()}>
-              <HardDriveUpload /> Import backup
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function LoadingState() {
@@ -138,23 +126,27 @@ function Studio() {
 
   let body: React.ReactNode;
   if (!store.mounted) body = <LoadingState />;
-  else if (!resume) body = <EmptyState />;
+  else if (ws.home || !resume) body = <HomeView />;
   else if (wide)
     body = (
-      <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-        <ResizablePanel defaultSize="44" minSize="30" maxSize="62" className="min-w-0">
-          <EditorPanel resume={resume} />
-        </ResizablePanel>
-        <ResizableHandle className="w-px bg-border transition-colors hover:bg-brand data-[separator=active]:bg-brand after:w-2" />
-        <ResizablePanel defaultSize="56" minSize="38" className="min-w-0">
-          <PreviewPanel resume={resume} />
-        </ResizablePanel>
-      </ResizablePanelGroup>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <DocHeader resume={resume} />
+        <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+          <ResizablePanel defaultSize="62" minSize="40" className="min-w-0">
+            <PreviewPanel resume={resume} editable />
+          </ResizablePanel>
+          <ResizableHandle className="w-px bg-border transition-colors hover:bg-brand data-[separator=active]:bg-brand after:w-2" />
+          <ResizablePanel defaultSize="38" minSize="26" maxSize="52" className="min-w-0">
+            <EditorPanel resume={resume} />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
     );
   else
     body = (
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {ws.mobileView === "edit" ? <EditorPanel resume={resume} /> : <PreviewPanel resume={resume} />}
+        <DocHeader resume={resume} />
+        {ws.mobileView === "edit" ? <EditorPanel resume={resume} /> : <PreviewPanel resume={resume} editable={false} />}
         <ToggleGroup
           type="single"
           value={ws.mobileView}
@@ -182,6 +174,7 @@ function Studio() {
       <ProfileSheet />
       <ConfirmDialog />
       <ShareDialog />
+      <NewResumeDialog />
       <AddSectionDialog open={ws.addSectionOpen} onOpenChange={ws.setAddSectionOpen} existing={resume?.sections.map((s) => s.type) ?? []} onAdd={addSection} />
     </>
   );
@@ -193,6 +186,7 @@ export function Workspace() {
       <SidebarProvider className="h-svh overflow-hidden">
         <AccentSync />
         <Shortcuts />
+        <NewFromLink />
         <Studio />
       </SidebarProvider>
     </WorkspaceProvider>

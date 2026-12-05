@@ -38,7 +38,7 @@ export function Bullets({ text, t, color, size, marker = "•", markerColor }: {
   if (lines.length === 0) return null;
   if (lines.length === 1 && !/^\s*[-•*]/.test(text ?? "")) {
     return (
-      <Text style={{ marginTop: t.s(0.4), color, fontSize: fs, lineHeight: t.lh }}>
+      <Text hl={{ part: "line:0" }} style={{ marginTop: t.s(0.4), color, fontSize: fs, lineHeight: t.lh }}>
         <Runs text={lines[0]} color={color} />
       </Text>
     );
@@ -48,7 +48,7 @@ export function Bullets({ text, t, color, size, marker = "•", markerColor }: {
       {lines.map((line, i) => (
         <Box key={i} style={{ flexDirection: "row" }}>
           <Text style={{ width: fs * 0.95, color: markerColor ?? color, fontSize: fs, lineHeight: t.lh }}>{marker}</Text>
-          <Text style={{ flex: 1, color, fontSize: fs, lineHeight: t.lh }}>
+          <Text hl={{ part: `line:${i}` }} style={{ flex: 1, color, fontSize: fs, lineHeight: t.lh }}>
             <Runs text={line} color={color} />
           </Text>
         </Box>
@@ -88,7 +88,7 @@ export function Entry({ item, t, look }: { item: ResumeItem; t: Tokens; look: En
   return (
     <Box hl={{ item: item.id }} keep>
       <Box style={row}>
-        <Text style={{ flex: 1, fontSize: fs, lineHeight: t.lh, color: look.title, fontWeight: 700 }}>
+        <Text hl={look.inline ? undefined : { part: "title" }} style={{ flex: 1, fontSize: fs, lineHeight: t.lh, color: look.title, fontWeight: 700 }}>
           {title}
           {look.inline && sub ? (
             <Span style={{ fontWeight: 400, color: look.sub, fontStyle: look.italic ? "italic" : "normal" }}>{title ? `, ${sub}` : sub}</Span>
@@ -101,7 +101,7 @@ export function Entry({ item, t, look }: { item: ResumeItem; t: Tokens; look: En
       {!look.inline && (sub || (loc && !look.stack)) ? (
         <Box style={row}>
           {sub ? (
-            <Text style={{ flex: 1, fontSize: small * 1.04, lineHeight: t.lh, color: look.sub, fontStyle: look.italic ? "italic" : "normal" }}>{sub}</Text>
+            <Text hl={{ part: "subtitle" }} style={{ flex: 1, fontSize: small * 1.04, lineHeight: t.lh, color: look.sub, fontStyle: look.italic ? "italic" : "normal" }}>{sub}</Text>
           ) : (
             <Box style={{ flex: 1 }} />
           )}
@@ -196,8 +196,8 @@ export function Pairs({ section, t, look, inline }: { section: ViewSection; t: T
     <Box style={{ gap: t.s(0.3) }}>
       {section.items.map((it) => (
         <Box key={it.id} hl={{ item: it.id }} style={{ flexDirection: "row", justifyContent: "space-between", gap: 6 }}>
-          <Text style={{ fontSize: fs, lineHeight: t.lh, color: look.title, fontWeight: 700 }}>{it.title}</Text>
-          {it.subtitle ? <Text style={{ fontSize: fs * 0.92, lineHeight: t.lh, color: look.sub }}>{it.subtitle}</Text> : null}
+          <Text hl={{ part: "title" }} style={{ fontSize: fs, lineHeight: t.lh, color: look.title, fontWeight: 700 }}>{it.title}</Text>
+          {it.subtitle ? <Text hl={{ part: "subtitle" }} style={{ fontSize: fs * 0.92, lineHeight: t.lh, color: look.sub }}>{it.subtitle}</Text> : null}
         </Box>
       ))}
     </Box>

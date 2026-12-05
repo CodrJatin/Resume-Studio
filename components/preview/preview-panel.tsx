@@ -2,22 +2,25 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Download, Link2, LoaderCircle, Minus, Plus, Printer, RotateCcw, Scan, Shrink } from "lucide-react";
+import { Eye, Minus, PenLine, Plus, Scan } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { ResumeHtml } from "@/components/resume/resume-html";
-import { useWorkspace, ZOOM_MAX, ZOOM_MIN } from "@/components/workspace/workspace-context";
+import { useWorkspace, ZOOM_MAX, ZOOM_MIN, type Selection } from "@/components/workspace/workspace-context";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { ResumeData } from "@/lib/types";
 import { pagePx } from "@/lib/resume/design";
 import { cn } from "@/lib/utils";
+import { PageChrome } from "./page-chrome";
 
 const STAGE_PAD = 32;
-
-/** Page size in CSS pixels. */
+/** Room above the page for the floating toolbar. */
+const TOOLBAR_ROOM = 56;
 
 const HL_SELECTOR = "[data-item], [data-field], [data-sec]";
+/** Personal fields that can be typed into on the page. */
+export const INLINE_FIELDS = new Set(["name", "headline", "summary"]);
 /** The highlight key of a marked page element (matches data-hl in the editor). */
 function hlKey(el: HTMLElement) {
   if (el.dataset.item) return `item:${el.dataset.item}`;
@@ -25,29 +28,45 @@ function hlKey(el: HTMLElement) {
   return `sec:${el.dataset.sec}`;
 }
 
-function IconAction({ label, onClick, children, disabled }: { label: string; onClick: () => void; children: React.ReactNode; disabled?: boolean }) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button variant="outline" size="icon" onClick={onClick} aria-label={label} disabled={disabled}>
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent>{label}</TooltipContent>
-    </Tooltip>
-  );
+/** What a click on the page points at. */
+function selectionAt(target: HTMLElement): Selection | null {
+  const hit = target.closest<HTMLElement>(HL_SELECTOR);
+  if (!hit) return null;
+  if (hit.dataset.field) return { section: "personal", field: hit.dataset.field };
+  const section = hit.closest<HTMLElement>("[data-sec]")?.dataset.sec;
+  if (!section) return null;
+  return hit.dataset.item ? { section, item: hit.dataset.item } : { section };
 }
 
-export function PreviewPanel({ resume }: { resume: ResumeData }) {
+/** The page element a selection points at. */
+export function selectedElement(sheet: HTMLElement, sel: Selection | null): HTMLElement | null {
+  if (!sel) return null;
+  const q = sel.item
+    ? `[data-item="${CSS.escape(sel.item)}"]`
+    : sel.field
+      ? `[data-field="${CSS.escape(sel.field)}"]`
+      : `[data-sec="${CSS.escape(sel.section)}"]`;
+  return sheet.querySelector<HTMLElement>(q);
+}
+
+/**
+ * The page, as the place you work on it. In Edit mode a click selects an entry,
+ * section or field (the editor follows) and the page carries its own controls;
+ * Preview shows it exactly as it prints. On small screens a click jumps to the
+ * editor instead, as there is no room for both.
+ */
+export function PreviewPanel({ resume, editable = true }: { resume: ResumeData; editable?: boolean }) {
   const ws = useWorkspace();
-  const { resetResume, mounted } = useResumeStore();
+  const { mounted } = useResumeStore();
   const matRef = useRef<HTMLDivElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const { w: PAGE_W, h: PAGE_H, label: pageLabel, css: pageCss } = pagePx(resume);
   const [contentH, setContentH] = useState(PAGE_H);
+  const editing = editable && ws.canvasMode === "edit";
 
   const pages = Math.max(1, Math.ceil(contentH / PAGE_H - 0.005));
-  const { zoom, setZoom, setPageCount } = ws;
+  const { zoom, setZoom, setPageCount, selection, select } = ws;
   useEffect(() => setPageCount(pages), [pages, setPageCount]);
 
   // Track the real height of the rendered resume to report page overflow.
@@ -78,16 +97,37 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
     return () => ro.disconnect();
   }, [autoFit, fitNow]);
 
-  // Light up the page element matching the editor element under the pointer or focus.
+  // Light up the page element matching the editor element under the pointer or focus,
+  // and mark the selected one.
   useEffect(() => {
     const sheet = sheetRef.current;
     if (!sheet) return;
+    const chosen = editing ? selectedElement(sheet, selection) : null;
     sheet.querySelectorAll<HTMLElement>(HL_SELECTOR).forEach((n) => {
       n.dataset.lit = String(hlKey(n) === ws.lit);
+      n.dataset.selected = String(n === chosen);
     });
-  }, [ws.lit, resume]);
+  }, [ws.lit, resume, selection, editing]);
 
-  // Ctrl/Cmd + and - zoom the page when the pointer is over the canvas.
+  // A selection whose entry or section was deleted goes away with it.
+  useEffect(() => {
+    if (!selection || selection.section === "personal") return;
+    const s = resume.sections.find((x) => x.id === selection.section);
+    if (!s || (selection.item && !s.items.some((it) => it.id === selection.item))) select(null);
+  }, [resume, selection, select]);
+
+  // Escape lets go of the selection.
+  useEffect(() => {
+    if (!editing || !selection) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || (e.target as HTMLElement)?.closest?.("input, textarea, [role=dialog], [role=menu]")) return;
+      select(null);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [editing, selection, select]);
+
+  // Ctrl/Cmd + wheel zooms the page when the pointer is over the canvas.
   useEffect(() => {
     const mat = matRef.current;
     if (!mat) return;
@@ -100,89 +140,68 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
     return () => mat.removeEventListener("wheel", onWheel);
   }, [zoom, setZoom]);
 
-  // Click anything on the page to jump to the exact entry or field that produced it.
   const onSheetClick = (e: React.MouseEvent) => {
-    const hit = (e.target as HTMLElement).closest<HTMLElement>(HL_SELECTOR);
-    if (!hit) return;
-    const key = hlKey(hit);
-    const section = key.startsWith("field:") ? "personal" : hit.closest<HTMLElement>("[data-sec]")?.dataset.sec;
-    if (section) ws.jumpTo(section, key.startsWith("sec:") ? undefined : key);
+    const target = e.target as HTMLElement;
+    const sel = selectionAt(target);
+    if (editing) {
+      // Click to select; click again on a piece of text in what's selected to type into it.
+      const part = target.closest<HTMLElement>("[data-part]")?.dataset.part;
+      if (sel && selection && part && sel.item && sel.item === selection.item) {
+        ws.setInline({ section: sel.section, item: sel.item, part, caret: "end" });
+        return;
+      }
+      if (sel?.field && INLINE_FIELDS.has(sel.field) && selection?.field === sel.field) {
+        ws.setInline({ section: "personal", field: sel.field, caret: "end" });
+        return;
+      }
+      select(sel);
+      return;
+    }
+    if (editable || !sel) return; // Preview: the page is just the page.
+    ws.jumpTo(sel.section, sel.item ? `item:${sel.item}` : sel.field ? `field:${sel.field}` : undefined);
   };
 
-  const confirmReset = () =>
-    ws.askConfirm({
-      title: "Reset this resume?",
-      description: `Every section in “${resume.title}” goes back to the sample content. Its name and design stay as they are.`,
-      confirmText: "Reset content",
-      destructive: true,
-      onConfirm: () => resetResume(resume.id),
-    });
+  // Double-click goes straight to typing.
+  const onSheetDoubleClick = (e: React.MouseEvent) => {
+    if (!editing) return;
+    const target = e.target as HTMLElement;
+    const sel = selectionAt(target);
+    const part = target.closest<HTMLElement>("[data-part]")?.dataset.part;
+    if (sel?.item && part) {
+      select(sel);
+      ws.setInline({ section: sel.section, item: sel.item, part, caret: "end" });
+    } else if (sel?.field && INLINE_FIELDS.has(sel.field)) {
+      select(sel);
+      ws.setInline({ section: "personal", field: sel.field, caret: "end" });
+    }
+  };
 
   return (
     <div className="flex h-full min-h-0 flex-col bg-canvas">
-      <header className="flex min-h-14 shrink-0 flex-wrap items-center gap-2 border-b bg-background px-3 py-2 sm:px-4">
-        <div className="mr-auto flex min-w-0 flex-col">
-          <span className="text-[15px] leading-tight font-semibold tracking-tight">Preview</span>
-          <span className="flex items-center gap-1.5 text-xs whitespace-nowrap text-muted-foreground" aria-live="polite">
-            <span className={cn("size-1.5 rounded-full", pages > 1 ? "bg-amber-500" : "bg-emerald-500")} />
-            {pages > 1 ? `${pageLabel} · runs onto ${pages} pages` : `${pageLabel} · fits on 1 page`}
-            {pages === 2 && (
-              <button
-                type="button"
-                onClick={ws.fitToPage}
-                disabled={ws.isFitting}
-                className="ml-0.5 inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 font-medium text-foreground underline-offset-2 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50 disabled:opacity-60"
-              >
-                <Shrink className="size-3" /> {ws.isFitting ? "Fitting…" : "Fit to 1 page"}
-              </button>
-            )}
-          </span>
-        </div>
-
-        <div className="flex h-8 items-stretch overflow-hidden rounded-lg border bg-background dark:border-input dark:bg-input/30">
-          <Button variant="ghost" size="icon" className="h-auto! w-8 rounded-none active:translate-y-0!" onClick={() => setZoom(zoom - 0.1)} disabled={zoom <= ZOOM_MIN} aria-label="Zoom out">
-            <Minus />
-          </Button>
-          <button
-            type="button"
-            onClick={() => setZoom(1)}
-            title="Reset to 100%"
-            className="min-w-14 border-x px-2 font-mono text-xs tabular-nums outline-none hover:bg-muted focus-visible:bg-muted"
+      <div
+        ref={matRef}
+        className="mat relative min-h-0 flex-1 overflow-auto overscroll-contain"
+        onClick={(e) => {
+          // A click on the bare canvas lets go of the selection.
+          if (editing && e.target === e.currentTarget) select(null);
+        }}
+      >
+        <PageToolbar editable={editable} pages={pages} pageLabel={pageLabel} onFit={requestFit} />
+        <div
+          className="flex min-w-min justify-center"
+          style={{ padding: STAGE_PAD, paddingTop: TOOLBAR_ROOM, paddingBottom: STAGE_PAD + 64 }}
+          onClick={(e) => editing && e.target === e.currentTarget && select(null)}
+        >
+          <div
+            ref={stageRef}
+            className="relative shrink-0"
+            style={{ width: PAGE_W * zoom, height: contentH * zoom, "--paper-accent": resume.themeColor } as React.CSSProperties}
           >
-            {Math.round(zoom * 100)}%
-          </button>
-          <Button variant="ghost" size="icon" className="h-auto! w-8 rounded-none active:translate-y-0!" onClick={() => setZoom(zoom + 0.1)} disabled={zoom >= ZOOM_MAX} aria-label="Zoom in">
-            <Plus />
-          </Button>
-        </div>
-        <IconAction label="Fit to width" onClick={requestFit}>
-          <Scan />
-        </IconAction>
-
-        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
-
-        <IconAction label="Reset content" onClick={confirmReset}>
-          <RotateCcw />
-        </IconAction>
-        <IconAction label="Print" onClick={ws.printResume}>
-          <Printer />
-        </IconAction>
-        <IconAction label="Share link" onClick={() => ws.setShareOpen(true)}>
-          <Link2 />
-        </IconAction>
-        <Button onClick={ws.downloadPdf} disabled={ws.isDownloading} className="gap-1.5">
-          {ws.isDownloading ? <LoaderCircle className="animate-spin" /> : <Download />}
-          <span className="hidden sm:inline">{ws.isDownloading ? "Generating…" : "Download PDF"}</span>
-          <span className="sm:hidden">PDF</span>
-        </Button>
-      </header>
-
-      <div ref={matRef} className="mat relative min-h-0 flex-1 overflow-auto overscroll-contain">
-        <div className="flex min-w-min justify-center" style={{ padding: STAGE_PAD, paddingBottom: STAGE_PAD + 64 }}>
-          <div className="relative shrink-0" style={{ width: PAGE_W * zoom, height: contentH * zoom }}>
             <div
               ref={sheetRef}
               onClick={onSheetClick}
+              onDoubleClick={onSheetDoubleClick}
+              data-mode={editing ? "edit" : "preview"}
               className="paper absolute top-0 left-0 origin-top-left overflow-hidden rounded-[2px] bg-white text-slate-800 shadow-[0_1px_2px_rgb(0_0_0/0.08),0_14px_36px_-10px_rgb(0_0_0/0.28)] dark:shadow-[0_0_0_1px_rgb(255_255_255/0.05),0_18px_50px_-10px_rgb(0_0_0/0.8)]"
               style={
                 {
@@ -195,18 +214,7 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
             >
               <ResumeHtml data={resume} />
             </div>
-            {Array.from({ length: pages - 1 }).map((_, i) => (
-              <div
-                key={i}
-                aria-hidden
-                className="pointer-events-none absolute -inset-x-3 border-t border-dashed border-amber-500/80"
-                style={{ top: PAGE_H * (i + 1) * zoom }}
-              >
-                <span className="absolute -top-2.5 right-3 rounded bg-amber-500 px-1.5 text-[10px] leading-5 font-medium text-white">
-                  Page {i + 2}
-                </span>
-              </div>
-            ))}
+            <PageChrome resume={resume} sheetRef={sheetRef} stageRef={stageRef} editing={editing} pages={pages} pageH={PAGE_H} />
           </div>
         </div>
       </div>
@@ -220,6 +228,78 @@ export function PreviewPanel({ resume }: { resume: ResumeData }) {
           </div>,
           document.body
         )}
+    </div>
+  );
+}
+
+/** Floats over the canvas: Edit or Preview, zoom, and how many pages the resume runs to. */
+function PageToolbar({ editable, pages, pageLabel, onFit }: { editable: boolean; pages: number; pageLabel: string; onFit: () => void }) {
+  const ws = useWorkspace();
+  const { zoom, setZoom } = ws;
+  return (
+    <div className="pointer-events-none sticky top-3 z-30 flex h-0 justify-center">
+      <div
+        role="toolbar"
+        aria-label="Page"
+        className="pointer-events-auto flex h-10 items-center gap-1 rounded-xl border bg-background/95 p-1 shadow-[0_1px_2px_rgb(0_0_0/0.05),0_6px_20px_-6px_rgb(0_0_0/0.15)] backdrop-blur dark:border-input"
+      >
+        {editable && (
+          <>
+            <div role="radiogroup" aria-label="Mode" className="flex h-full items-stretch gap-0.5 rounded-lg bg-muted p-0.5">
+              {(["edit", "preview"] as const).map((m) => {
+                const on = ws.canvasMode === m;
+                const Icon = m === "edit" ? PenLine : Eye;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    role="radio"
+                    aria-checked={on}
+                    onClick={() => ws.setCanvasMode(m)}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring/50 [&_svg]:size-3.5",
+                      on ? "bg-background text-foreground shadow-xs" : "text-muted-foreground hover:text-foreground"
+                    )}
+                  >
+                    <Icon /> {m === "edit" ? "Edit" : "Preview"}
+                  </button>
+                );
+              })}
+            </div>
+            <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
+          </>
+        )}
+        <Button variant="ghost" size="icon-sm" onClick={() => setZoom(zoom - 0.1)} disabled={zoom <= ZOOM_MIN} aria-label="Zoom out">
+          <Minus />
+        </Button>
+        <button
+          type="button"
+          onClick={() => setZoom(1)}
+          title="Reset to 100%"
+          className="h-7 min-w-12 rounded-md px-1 font-mono text-xs tabular-nums outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring/50"
+        >
+          {Math.round(zoom * 100)}%
+        </button>
+        <Button variant="ghost" size="icon-sm" onClick={() => setZoom(zoom + 0.1)} disabled={zoom >= ZOOM_MAX} aria-label="Zoom in">
+          <Plus />
+        </Button>
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <Button variant="ghost" size="icon-sm" onClick={onFit} aria-label="Fit to width">
+              <Scan />
+            </Button>
+          </TooltipTrigger>
+          <TooltipContent>Fit to width</TooltipContent>
+        </Tooltip>
+        <span aria-hidden className="mx-0.5 h-5 w-px shrink-0 bg-border" />
+        <span className="flex items-center gap-1.5 px-2 text-xs whitespace-nowrap text-muted-foreground" aria-live="polite">
+          <span className={cn("size-1.5 rounded-full", pages > 1 ? "bg-amber-500" : "bg-emerald-500")} />
+          {pageLabel} ·{" "}
+          <span className={cn(pages > 1 && "font-medium text-amber-700 dark:text-amber-400")}>
+            {pages} page{pages === 1 ? "" : "s"}
+          </span>
+        </span>
+      </div>
     </div>
   );
 }

@@ -20,9 +20,11 @@ export const MOCK_RESUME: ResumeData = {
   id: "sample-resume-id",
   title: "My Software Engineer Resume",
   updatedAt: new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }),
-  template: "modern",
-  themeColor: "#0f766e",
+  // New resumes start from these: Classic, in Ink (the black accent), set in Classic's own serif.
+  template: "classic",
+  themeColor: "#111827",
   ...DESIGN_DEFAULTS,
+  fontFamily: "source-serif",
   headerAlign: "left",
   personalInfo: { ...MOCK_PROFILE },
   sections: [
