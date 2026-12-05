@@ -2,12 +2,11 @@
 
 import { useEffect, useSyncExternalStore } from "react";
 import { useTheme } from "next-themes";
-import { Eye, FilePlus2, HardDriveUpload, Pencil } from "lucide-react";
+import { Eye, Pencil } from "lucide-react";
 
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { SidebarInset, SidebarProvider } from "@/components/ui/sidebar";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EditorPanel } from "@/components/editor/editor-panel";
 import { AddSectionDialog } from "@/components/editor/add-section-dialog";
@@ -17,10 +16,10 @@ import { chromeAccent } from "@/lib/accent";
 import { SectionType } from "@/lib/types";
 import { newSection } from "@/lib/resume/sections";
 import { AppSidebar } from "./app-sidebar";
-import { BrandMark } from "./brand-mark";
 import { CommandMenu } from "./command-menu";
 import { ConfirmDialog } from "./confirm-dialog";
 import { DocHeader } from "./doc-header";
+import { HomeView } from "./home-view";
 import { ProfileSheet } from "./profile-sheet";
 import { ShareDialog } from "./share-dialog";
 import { NewResumeDialog } from "./new-resume-dialog";
@@ -45,7 +44,7 @@ function Shortcuts() {
   const ws = useWorkspace();
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!(e.ctrlKey || e.metaKey) || e.altKey || !activeResume) return;
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || !activeResume || ws.home) return;
       // Leave dialogs (command menu, confirmations) to their own keys.
       if ((e.target as HTMLElement)?.closest?.("[role=dialog]")) return;
       const k = e.key.toLowerCase();
@@ -97,34 +96,6 @@ function AccentSync() {
   return null;
 }
 
-function EmptyState() {
-  const ws = useWorkspace();
-  return (
-    <div className="mat flex flex-1 flex-col">
-      <header className="flex h-14 items-center border-b bg-background px-3">
-        <SidebarTrigger className="text-muted-foreground" />
-      </header>
-      <div className="grid flex-1 place-items-center p-6">
-        <div className="flex max-w-sm flex-col items-center rounded-2xl border bg-background p-8 text-center shadow-sm">
-          <BrandMark className="size-10" />
-          <h1 className="mt-4 text-lg font-semibold tracking-tight">No resumes in this browser</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground">
-            Start a new one from your default profile, or restore a backup from the sidebar.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Button onClick={() => ws.setNewResumeOpen(true)}>
-              <FilePlus2 /> New resume
-            </Button>
-            <Button variant="outline" onClick={() => document.querySelector<HTMLInputElement>('input[type="file"]')?.click()}>
-              <HardDriveUpload /> Import backup
-            </Button>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function LoadingState() {
   return (
     <div className="flex flex-1">
@@ -155,7 +126,7 @@ function Studio() {
 
   let body: React.ReactNode;
   if (!store.mounted) body = <LoadingState />;
-  else if (!resume) body = <EmptyState />;
+  else if (ws.home || !resume) body = <HomeView />;
   else if (wide)
     body = (
       <div className="flex min-h-0 flex-1 flex-col">

@@ -8,6 +8,7 @@ import {
   FileJson,
   HardDriveDownload,
   HardDriveUpload,
+  House,
   Monitor,
   Moon,
   PanelLeftClose,
@@ -49,12 +50,11 @@ import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { templateDef } from "@/lib/resume/design";
-import { downloadJSON, readJSONFile, slug } from "@/lib/backup";
-import { fromJsonResume, isJsonResume } from "@/lib/resume/json-resume";
-import { normalizeResume } from "@/lib/resume/normalize";
+import { downloadJSON, slug } from "@/lib/backup";
 import { cn } from "@/lib/utils";
 import { BrandMark } from "./brand-mark";
 import { ResumeChip } from "./template-thumb";
+import { useImportFile } from "./use-import";
 import { useWorkspace } from "./workspace-context";
 
 function GithubIcon(props: React.SVGProps<SVGSVGElement>) {
@@ -78,12 +78,12 @@ export function AppSidebar() {
   const closeMobile = () => isMobile && setOpenMobile(false);
 
   const openResume = (id: string) => {
-    store.openResume(id);
+    ws.openResume(id);
     closeMobile();
   };
 
   const rename = (id: string) => {
-    store.openResume(id);
+    ws.openResume(id);
     closeMobile();
     ws.setMobileView("edit");
     setTimeout(() => {
@@ -107,46 +107,10 @@ export function AppSidebar() {
     toast.success(`Backed up ${resumes.length} resume${resumes.length === 1 ? "" : "s"}`);
   };
 
+  const importFile = useImportFile();
   const onImportFile = async (file?: File) => {
-    if (!file) return;
-    try {
-      if (file.type === "application/pdf" || /\.pdf$/i.test(file.name)) {
-        const { readResumeFromPdf } = await import("@/lib/resume/pdf-data");
-        const r = await readResumeFromPdf(file);
-        store.addResume(r, `Imported “${r.title}”`);
-        return;
-      }
-      const data = await readJSONFile(file);
-      // A single resume (ours or JSON Resume) is added next to the others; only a full backup replaces them.
-      if (isJsonResume(data)) {
-        const r = fromJsonResume(data);
-        store.addResume(r, `Imported “${r.title}”`);
-        return;
-      }
-      const single = !Array.isArray(data) && !Array.isArray((data as { resumes?: unknown })?.resumes) ? normalizeResume(data) : null;
-      if (single) {
-        store.addResume(single, `Imported “${single.title}”`);
-        return;
-      }
-      ws.askConfirm({
-        title: "Restore from backup?",
-        description: `Resumes in “${file.name}” will replace the ${resumes.length} resume${resumes.length === 1 ? "" : "s"} saved in this browser.`,
-        confirmText: "Replace and restore",
-        destructive: true,
-        onConfirm: () => {
-          try {
-            const n = store.importBackup(data);
-            toast.success(`Restored ${n} resume${n === 1 ? "" : "s"}`);
-          } catch (e) {
-            toast.error((e as Error).message);
-          }
-        },
-      });
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      if (fileRef.current) fileRef.current.value = "";
-    }
+    await importFile(file);
+    if (fileRef.current) fileRef.current.value = "";
   };
 
   // next-themes only knows the stored theme after hydration
@@ -230,6 +194,25 @@ export function AppSidebar() {
       </SidebarHeader>
 
       <SidebarContent>
+        <SidebarGroup className="pb-0">
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton
+                tooltip="Home"
+                isActive={ws.home}
+                onClick={() => {
+                  ws.goHome();
+                  closeMobile();
+                }}
+                className={cn("h-9", ws.home && "bg-background! shadow-[0_0_0_1px_var(--border),0_1px_2px_rgb(0_0_0/0.05)]")}
+              >
+                <House />
+                <span>Home</span>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarGroup>
+
         <SidebarGroup>
           <SidebarGroupLabel className="justify-between">
             <span>Resumes</span>
@@ -238,7 +221,7 @@ export function AppSidebar() {
           <SidebarGroupContent>
             <SidebarMenu className="gap-0.5">
               {resumes.map((r) => {
-                const active = r.id === activeResume?.id;
+                const active = !ws.home && r.id === activeResume?.id;
                 return (
                   <SidebarMenuItem key={r.id}>
                     <SidebarMenuButton

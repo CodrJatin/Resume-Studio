@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useMemo, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
@@ -45,6 +45,11 @@ export interface JumpRequest {
 }
 
 interface WorkspaceContextType {
+  /** The studio's home: every resume at a glance. Otherwise the open resume's editor. */
+  home: boolean;
+  /** Open a resume in the editor (and put it in the URL, so Back returns home). */
+  openResume: (id: string) => void;
+  goHome: () => void;
   tab: EditorTab;
   setTab: (tab: EditorTab) => void;
   /** Which half of the Review tab is showing; kept while you hop over to fix things. */
@@ -114,8 +119,63 @@ const WorkspaceContext = createContext<WorkspaceContextType | undefined>(undefin
 export const ZOOM_MIN = 0.4;
 export const ZOOM_MAX = 2;
 
+const STUDIO = "/studio";
+const resumeUrl = (id: string) => `${STUDIO}?r=${encodeURIComponent(id)}`;
+
 export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
-  const { activeResume, updateActiveResume } = useResumeStore();
+  const store = useResumeStore();
+  const { activeResume, updateActiveResume } = store;
+
+  /* ─── Home or a resume, mirrored in the URL (/studio or /studio?r=<id>) ─── */
+  const [home, setHome] = useState(true);
+  const storeOpen = store.openResume;
+  const openResume = useCallback(
+    (id: string) => {
+      storeOpen(id);
+      setHome(false);
+      if (window.location.pathname + window.location.search !== resumeUrl(id)) window.history.pushState(null, "", resumeUrl(id));
+    },
+    [storeOpen]
+  );
+  const goHome = useCallback(() => {
+    setHome(true);
+    if (window.location.search.includes("r=")) window.history.pushState(null, "", STUDIO);
+  }, []);
+
+  // Follow the URL on arrival and on Back/Forward.
+  const resumesRef = useRef(store.resumes);
+  useEffect(() => {
+    resumesRef.current = store.resumes;
+  }, [store.resumes]);
+  useEffect(() => {
+    if (!store.mounted) return;
+    const sync = () => {
+      const id = new URLSearchParams(window.location.search).get("r");
+      if (id && resumesRef.current.some((r) => r.id === id)) {
+        storeOpen(id);
+        setHome(false);
+      } else {
+        setHome(true);
+        if (id) window.history.replaceState(null, "", STUDIO);
+      }
+    };
+    sync();
+    window.addEventListener("popstate", sync);
+    return () => window.removeEventListener("popstate", sync);
+  }, [store.mounted, storeOpen]);
+
+  // A resume that's just been made (new, copy, import) opens; deleting the open one goes home.
+  const seen = useRef<{ count: number; id: string | null } | null>(null);
+  const count = store.resumes.length;
+  const activeId = activeResume?.id ?? null;
+  useEffect(() => {
+    if (!store.mounted) return;
+    const prev = seen.current;
+    seen.current = { count, id: activeId };
+    if (!prev || prev.id === activeId) return;
+    if (count > prev.count && activeId) openResume(activeId);
+    else if (count < prev.count) goHome();
+  }, [store.mounted, count, activeId, openResume, goHome]);
 
   const [tab, setTab] = useState<EditorTab>("content");
   const [reviewView, setReviewView] = useState<ReviewView>("checks");
@@ -224,6 +284,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo(
     () => ({
+      home,
+      openResume,
+      goHome,
       tab,
       setTab,
       reviewView,
@@ -269,7 +332,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       isFitting,
       printResume,
     }),
-    [tab, reviewView, mobileView, canvasMode, setCanvasMode, selection, select, inline, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, shareOpen, newResumeOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
+    [home, openResume, goHome, tab, reviewView, mobileView, canvasMode, setCanvasMode, selection, select, inline, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, shareOpen, newResumeOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

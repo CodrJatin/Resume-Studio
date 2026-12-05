@@ -242,7 +242,7 @@ export function Landing() {
           </div>
 
           <div className="lg:col-span-7">
-            <div className="rounded-[24px] bg-[#f2f2f2] px-3 py-8 sm:px-10 sm:py-12">
+            <div className="rounded-[20px] bg-[#f2f2f2] px-2.5 py-5 sm:rounded-[24px] sm:px-10 sm:py-12">
               <HeroPage />
             </div>
             <p className="mt-3 text-[14px] text-[#777]">This page is editable. Click any line and type.</p>

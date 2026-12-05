@@ -119,8 +119,8 @@ function Actions({ resume }: { resume: ResumeData }) {
       <Button
         size="sm"
         onClick={() => {
-          addResume(resume, "Saved to your resumes");
-          router.push("/studio");
+          const id = addResume(resume, "Saved to your resumes");
+          router.push(`/studio?r=${encodeURIComponent(id)}`);
         }}
       >
         <CopyPlus /> Save a copy

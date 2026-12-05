@@ -59,7 +59,8 @@ interface ResumeStoreContextType {
   updateActiveResume: (updated: ResumeData) => void;
   openResume: (id: string) => void;
   createNewResume: (options?: NewResumeOptions) => void;
-  addResume: (resume: ResumeData, message?: string) => void;
+  /** Adds a copy of the resume and makes it active; returns the copy's id. */
+  addResume: (resume: ResumeData, message?: string) => string;
   duplicateResume: (id: string, title?: string, patch?: Partial<ResumeData>) => void;
   renameResume: (id: string, title: string) => void;
   resetResume: (id: string) => void;
@@ -238,6 +239,7 @@ export function ResumeStoreProvider({ children }: { children: React.ReactNode })
     setResumes((prev) => [r, ...prev]);
     setActiveId(r.id);
     toast.success(message);
+    return r.id;
   }, []);
 
   const createNewResume = useCallback(

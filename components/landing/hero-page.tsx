@@ -189,7 +189,7 @@ function Bullets({
         const demo = l.id === DEMO_ID;
         const pin = pinned && WEAK_OPENER.test(l.text);
         return (
-          <li key={l.id} className="relative flex gap-2.5">
+          <li key={l.id} className={cn("relative flex gap-2.5", (l.id === 1 || l.id === 2) && "max-sm:hidden")}>
             {pin && (
               <span
                 data-anno="pin"
@@ -266,11 +266,6 @@ export function HeroPage() {
     d2: "Jun 2024 – Aug 2024",
     c2: "Startup Labs",
     p2: "Remote",
-    deg: "B.S. in Computer Science",
-    dd: "2021 – 2025",
-    school: "State University",
-    gpa: "GPA 3.8 / 4.0",
-    skills: "TypeScript, React, Node.js, Python, PostgreSQL, Redis, Docker",
   });
   const set = (k: keyof typeof f) => (v: string) => setF((s) => ({ ...s, [k]: v }));
   const [acme, setAcme] = useState<Line[]>([
@@ -308,7 +303,7 @@ export function HeroPage() {
         aria-label="A sample resume. Click any line to edit it."
         onPointerDown={stopIntro}
         onKeyDown={stopIntro}
-        className="relative mx-auto w-full max-w-[640px] rounded-[2px] bg-white px-7 py-9 font-[rs-inter,ui-sans-serif] text-[12.5px] leading-[1.5] text-[#111] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_40px_80px_-40px_rgb(0_0_0/0.4)] sm:px-14 sm:py-14 sm:text-[13px]"
+        className="relative mx-auto w-full max-w-[640px] rounded-[2px] bg-white px-6 py-7 font-[rs-inter,ui-sans-serif] text-[12.5px] leading-[1.5] text-[#111] shadow-[0_1px_2px_rgb(0_0_0/0.06),0_40px_80px_-40px_rgb(0_0_0/0.4)] sm:px-14 sm:py-14 sm:text-[13px]"
       >
         <header className="flex flex-col items-center text-center">
           {field("name", "Name", "inline-block text-[26px] leading-tight font-semibold tracking-[-0.02em] sm:text-[32px]", "name")}
@@ -316,8 +311,10 @@ export function HeroPage() {
           {field("contact", "Contact details", "mt-1.5 inline-block text-[11.5px] text-[#555]")}
         </header>
 
-        <Heading>Profile</Heading>
-        {field("summary", "Summary", "block")}
+        <div className="max-sm:hidden">
+          <Heading>Profile</Heading>
+          {field("summary", "Summary", "block")}
+        </div>
 
         <Heading>Work experience</Heading>
         <Row left={field("t1", "Job title", "font-semibold")} right={field("d1", "Dates", "shrink-0 text-[#555] tabular-nums", "date")} />
@@ -330,12 +327,6 @@ export function HeroPage() {
           <Bullets lines={labs} onChange={setLabs} pinned nextId={nextId} />
         </div>
 
-        <Heading>Education</Heading>
-        <Row left={field("deg", "Degree", "font-semibold")} right={field("dd", "Dates", "shrink-0 text-[#555] tabular-nums")} />
-        <Row left={field("school", "School", "italic text-[#555]")} right={field("gpa", "Grade", "text-[#555]")} />
-
-        <Heading>Skills</Heading>
-        {field("skills", "Skills", "block")}
       </article>
 
     </div>

@@ -82,7 +82,7 @@ export function CommandMenu() {
           {store.resumes.length > 0 && (
             <CommandGroup heading="Resumes">
               {store.resumes.map((r) => (
-                <CommandItem key={r.id} value={`resume ${r.title} ${r.id}`} onSelect={run(() => store.openResume(r.id))}>
+                <CommandItem key={r.id} value={`resume ${r.title} ${r.id}`} onSelect={run(() => ws.openResume(r.id))}>
                   <ResumeChip color={r.themeColor} className="h-5 w-4 py-0.5" />
                   <span className="truncate">{r.title}</span>
                   {r.id === active?.id && <CommandShortcut>Open</CommandShortcut>}
