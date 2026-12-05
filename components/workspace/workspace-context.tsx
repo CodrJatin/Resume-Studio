@@ -90,6 +90,8 @@ interface WorkspaceContextType {
   setHistoryOpen: (open: boolean) => void;
   shareOpen: boolean;
   setShareOpen: (open: boolean) => void;
+  newResumeOpen: boolean;
+  setNewResumeOpen: (open: boolean) => void;
 
   confirm: ConfirmOptions | null;
   askConfirm: (options: ConfirmOptions) => void;
@@ -131,6 +133,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [addSectionOpen, setAddSectionOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [newResumeOpen, setNewResumeOpen] = useState(false);
   const [confirm, setConfirm] = useState<ConfirmOptions | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const [isFitting, setIsFitting] = useState(false);
@@ -253,6 +256,8 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setHistoryOpen,
       shareOpen,
       setShareOpen,
+      newResumeOpen,
+      setNewResumeOpen,
       confirm,
       askConfirm: setConfirm,
       closeConfirm: () => setConfirm(null),
@@ -264,7 +269,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       isFitting,
       printResume,
     }),
-    [tab, reviewView, mobileView, canvasMode, setCanvasMode, selection, select, inline, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, shareOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
+    [tab, reviewView, mobileView, canvasMode, setCanvasMode, selection, select, inline, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, shareOpen, newResumeOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

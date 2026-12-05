@@ -206,8 +206,7 @@ export function AppSidebar() {
             <SidebarMenuButton
               tooltip="New resume"
               onClick={() => {
-                store.createNewResume();
-                ws.setTab("content");
+                ws.setNewResumeOpen(true);
                 closeMobile();
               }}
               className="h-9 justify-center bg-primary font-medium group-data-[collapsible=icon]:p-0! group-data-[collapsible=icon]:[&>span]:hidden text-primary-foreground hover:bg-primary/85 hover:text-primary-foreground active:bg-primary/85 active:text-primary-foreground"

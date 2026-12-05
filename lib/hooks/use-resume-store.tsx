@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { ResumeData, Snapshot, UserProfile } from "@/lib/types";
 import { MOCK_PROFILE, MOCK_RESUME } from "@/lib/mock-data";
 import { normalizeProfile, normalizeResume } from "@/lib/resume/normalize";
+import { templateDef } from "@/lib/resume/design";
+import { newSection } from "@/lib/resume/sections";
+import type { TemplateId } from "@/lib/types";
 
 // All data lives in the browser's localStorage under these keys.
 const STORAGE_KEYS = {
@@ -38,6 +41,16 @@ interface History {
   last: number;
 }
 
+/** What a new resume starts from. */
+export type NewResumeStart = "example" | "empty" | { copyOf: string };
+
+export interface NewResumeOptions {
+  title?: string;
+  start?: NewResumeStart;
+  template?: TemplateId;
+  themeColor?: string;
+}
+
 interface ResumeStoreContextType {
   mounted: boolean;
   userProfile: UserProfile;
@@ -45,7 +58,7 @@ interface ResumeStoreContextType {
   activeResume: ResumeData | null;
   updateActiveResume: (updated: ResumeData) => void;
   openResume: (id: string) => void;
-  createNewResume: () => void;
+  createNewResume: (options?: NewResumeOptions) => void;
   addResume: (resume: ResumeData, message?: string) => void;
   duplicateResume: (id: string, title?: string, patch?: Partial<ResumeData>) => void;
   renameResume: (id: string, title: string) => void;
@@ -227,18 +240,41 @@ export function ResumeStoreProvider({ children }: { children: React.ReactNode })
     toast.success(message);
   }, []);
 
-  const createNewResume = useCallback(() => {
-    const resume: ResumeData = {
-      ...structuredClone(MOCK_RESUME),
-      id: newResumeId(),
-      title: `Untitled resume ${resumesRef.current.length + 1}`,
-      updatedAt: today(),
-      personalInfo: { ...MOCK_RESUME.personalInfo, ...userProfile },
-    };
-    setResumes((prev) => [resume, ...prev]);
-    setActiveId(resume.id);
-    toast.success("New resume created from your default profile");
-  }, [userProfile]);
+  const createNewResume = useCallback(
+    (options: NewResumeOptions = {}) => {
+      const start = options.start ?? "example";
+      const title = options.title?.trim() || `Untitled resume ${resumesRef.current.length + 1}`;
+      const source = typeof start === "object" ? resumesRef.current.find((r) => r.id === start.copyOf) : undefined;
+
+      let base: ResumeData;
+      if (source) {
+        base = structuredClone(source);
+      } else {
+        base = structuredClone(MOCK_RESUME);
+        base.personalInfo = { ...MOCK_RESUME.personalInfo, ...userProfile };
+        if (start === "empty") {
+          base.personalInfo.summary = "";
+          base.sections = (["experience", "education", "projects", "skills"] as const).map((t) => newSection(t));
+        }
+      }
+      const template = options.template ?? base.template;
+      const resume: ResumeData = {
+        ...base,
+        id: newResumeId(),
+        title,
+        updatedAt: today(),
+        template,
+        // A new layout brings its own typeface; a copy keeps the one it had.
+        fontFamily: source && template === source.template ? source.fontFamily : templateDef(template).font,
+        themeColor: options.themeColor ?? base.themeColor,
+        targetJob: source?.targetJob,
+      };
+      setResumes((prev) => [resume, ...prev]);
+      setActiveId(resume.id);
+      toast.success(`Created “${title}”`);
+    },
+    [userProfile]
+  );
 
   const duplicateResume = useCallback((id: string, title?: string, patch?: Partial<ResumeData>) => {
     const src = resumesRef.current.find((r) => r.id === id);

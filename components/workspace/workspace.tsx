@@ -23,6 +23,7 @@ import { ConfirmDialog } from "./confirm-dialog";
 import { DocHeader } from "./doc-header";
 import { ProfileSheet } from "./profile-sheet";
 import { ShareDialog } from "./share-dialog";
+import { NewResumeDialog } from "./new-resume-dialog";
 import { WorkspaceProvider, useWorkspace, type MobileView } from "./workspace-context";
 
 const WIDE_QUERY = "(min-width: 1024px)";
@@ -82,7 +83,7 @@ function AccentSync() {
 }
 
 function EmptyState() {
-  const { createNewResume } = useResumeStore();
+  const ws = useWorkspace();
   return (
     <div className="mat flex flex-1 flex-col">
       <header className="flex h-14 items-center border-b bg-background px-3">
@@ -96,7 +97,7 @@ function EmptyState() {
             Start a new one from your default profile, or restore a backup from the sidebar.
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
-            <Button onClick={createNewResume}>
+            <Button onClick={() => ws.setNewResumeOpen(true)}>
               <FilePlus2 /> New resume
             </Button>
             <Button variant="outline" onClick={() => document.querySelector<HTMLInputElement>('input[type="file"]')?.click()}>
@@ -187,6 +188,7 @@ function Studio() {
       <ProfileSheet />
       <ConfirmDialog />
       <ShareDialog />
+      <NewResumeDialog />
       <AddSectionDialog open={ws.addSectionOpen} onOpenChange={ws.setAddSectionOpen} existing={resume?.sections.map((s) => s.type) ?? []} onAdd={addSection} />
     </>
   );

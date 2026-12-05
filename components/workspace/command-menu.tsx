@@ -93,7 +93,7 @@ export function CommandMenu() {
 
           <CommandSeparator />
           <CommandGroup heading="Actions">
-            <CommandItem onSelect={run(store.createNewResume)}>
+            <CommandItem onSelect={run(() => ws.setNewResumeOpen(true))}>
               <Plus /> New resume
             </CommandItem>
             {active && (
