@@ -255,3 +255,13 @@
     background: none !important;
   }
 }
+
+/* Landing: the template pages drifting under the product video */
+@keyframes landing-drift {
+  to { transform: translateX(-50%); }
+}
+.landing-drift { animation: landing-drift 90s linear infinite; }
+.landing ::selection { background: rgb(15 118 110 / 0.22); }
+@media (prefers-reduced-motion: reduce) {
+  .landing-drift { animation: none; }
+}

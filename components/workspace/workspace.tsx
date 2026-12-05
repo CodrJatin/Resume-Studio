@@ -66,6 +66,21 @@ function Shortcuts() {
   return null;
 }
 
+/** /studio?new=1 (the landing page's "Start a new resume") opens the New resume dialog once. */
+function NewFromLink() {
+  const { mounted } = useResumeStore();
+  const { setNewResumeOpen } = useWorkspace();
+  useEffect(() => {
+    if (!mounted) return;
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("new") !== "1") return;
+    url.searchParams.delete("new");
+    window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    setNewResumeOpen(true);
+  }, [mounted, setNewResumeOpen]);
+  return null;
+}
+
 /** The chrome borrows the open resume's accent colour. */
 function AccentSync() {
   const { activeResume } = useResumeStore();
@@ -200,6 +215,7 @@ export function Workspace() {
       <SidebarProvider className="h-svh overflow-hidden">
         <AccentSync />
         <Shortcuts />
+        <NewFromLink />
         <Studio />
       </SidebarProvider>
     </WorkspaceProvider>

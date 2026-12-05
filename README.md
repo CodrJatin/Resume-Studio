@@ -53,7 +53,8 @@ Resume Studio is a high-performance web application designed for crafting premiu
 resume-studio/
 ├── app/
 │   ├── layout.tsx        # Root layout: fonts, theme, store, toasts
-│   ├── page.tsx          # The workspace
+│   ├── page.tsx          # The landing page
+│   ├── studio/page.tsx   # The workspace
 │   └── view/page.tsx     # Read-only viewer for share links
 ├── components/
 │   ├── workspace/        # App shell: sidebar, command menu, dialogs, shared UI state
@@ -61,6 +62,7 @@ resume-studio/
 │   ├── preview/          # Preview panel, zoom, page breaks, fit to one page
 │   ├── resume/           # The templates, drawn by both the HTML preview and the PDF
 │   ├── share/            # Shared-resume viewer
+│   ├── landing/          # Landing page: product video, live template picker, editable sample
 │   └── ui/               # shadcn/ui components
 ├── hooks/                # Shared React hooks
 ├── lib/
@@ -99,7 +101,7 @@ Follow these steps to set up and run the application locally.
    ```
 
 4. Open the application:
-   Navigate to `http://localhost:3000` inside your web browser.
+   Navigate to `http://localhost:3000` for the landing page, or straight to `http://localhost:3000/studio` for the app.
 
 ### Building for Production
 
