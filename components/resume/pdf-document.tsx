@@ -33,7 +33,7 @@ function registerFonts() {
 
 export function ResumePdfDocument({ data }: { data: ResumeData }) {
   return (
-    <Document title={data.personalInfo.name ? `${data.personalInfo.name} – Resume` : data.title} author={data.personalInfo.name} creator="Resume Studio" producer="Resume Studio">
+    <Document title={data.personalInfo.name ? `${data.personalInfo.name} – Resume` : data.title} author={data.personalInfo.name} creator="Resume Lib" producer="Resume Lib">
       <PrimsProvider value={pdfPrims()}>
         <ResumeDocumentBody r={data} />
       </PrimsProvider>

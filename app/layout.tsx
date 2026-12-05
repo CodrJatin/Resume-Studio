@@ -13,7 +13,7 @@ const geistSans = Geist({ subsets: ["latin"], variable: "--font-geist-sans" });
 const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono" });
 
 export const metadata: Metadata = {
-  title: "Resume Studio",
+  title: "Resume Lib",
   description: "Build premium and ATS-friendly resumes",
 };
 

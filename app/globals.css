@@ -5,7 +5,7 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Resume Studio — a drafting table.
+ * Resume Lib — a drafting table.
  * Graphite neutrals for the chrome; the only colour comes from the open
  * resume's own accent (--brand, set at runtime on <html>).
  */

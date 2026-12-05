@@ -22,6 +22,7 @@ const STORAGE_KEYS = {
 export const BACKUP_VERSION = 2;
 
 export interface Backup {
+  /** File format id; kept from the old name so existing backups still import. */
   app: "resume-studio";
   version: number;
   exportedAt: string;
@@ -403,7 +404,7 @@ export function ResumeStoreProvider({ children }: { children: React.ReactNode })
       profile = (data as Backup).profile;
       snaps = (data as Backup).snapshots;
     } else if (normalizeResume(data)) incoming = [data];
-    else throw new Error("This file isn't a Resume Studio backup.");
+    else throw new Error("This file isn't a Resume Lib backup.");
 
     const valid = normalizeAll(incoming);
     if (valid.length === 0) throw new Error("No resumes found in this file.");

@@ -44,7 +44,7 @@ export async function encodeShare(r: ResumeData): Promise<string> {
 }
 
 export async function decodeShare(token: string): Promise<ResumeData> {
-  if (!token.startsWith(PREFIX)) throw new Error("This link isn't a Resume Studio share link.");
+  if (!token.startsWith(PREFIX)) throw new Error("This link isn't a Resume Lib share link.");
   try {
     const bytes = await pipe(fromBase64Url(token.slice(PREFIX.length)), new DecompressionStream("deflate-raw"));
     const r = normalizeResume(JSON.parse(new TextDecoder().decode(bytes)));

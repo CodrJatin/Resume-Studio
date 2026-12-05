@@ -1,8 +1,8 @@
-# Resume Studio
+# Resume Lib
 
 ## Overview
 
-Resume Studio is a high-performance web application designed for crafting premium, ATS-optimized, and professionally styled resumes. It provides a real-time side-by-side editor, modular layout controls, custom color selectors, font configurations, and saves everything locally in your browser. No account or database required.
+Resume Lib is a high-performance web application designed for crafting premium, ATS-optimized, and professionally styled resumes. It provides a real-time side-by-side editor, modular layout controls, custom color selectors, font configurations, and saves everything locally in your browser. No account or database required.
 
 ## Features
 
@@ -28,7 +28,7 @@ Resume Studio is a high-performance web application designed for crafting premiu
 ### Sharing and files
 * PDF download and print, rendered from the same templates as the preview, with the fonts embedded.
 * Share link: the resume is compressed into the link itself (after the `#`), so nothing is uploaded. Recipients get a read-only page with PDF download and "Save a copy". Photos, hidden entries and job notes are left out.
-* Export as Markdown, plain text, [JSON Resume](https://jsonresume.org/schema) or a Resume Studio file; copy as plain text for application forms.
+* Export as Markdown, plain text, [JSON Resume](https://jsonresume.org/schema) or a Resume Lib file; copy as plain text for application forms.
 * Import a backup, a single resume, a JSON Resume file, or a PDF made here: every PDF carries its resume as hidden data (no photo, hidden entries or job notes), so it opens again exactly as it was.
 * Everything is stored in your browser. No account, no server, no tracking.
 

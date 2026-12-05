@@ -170,7 +170,7 @@ export function CommandMenu() {
             </CommandItem>
             <CommandItem
               onSelect={run(() =>
-                downloadJSON(`resume-studio-backup-${new Date().toLocaleDateString("en-CA")}`, store.exportBackup())
+                downloadJSON(`resume-lib-backup-${new Date().toLocaleDateString("en-CA")}`, store.exportBackup())
               )}
             >
               <HardDriveDownload /> Export backup

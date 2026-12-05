@@ -160,7 +160,7 @@ export function DocHeader({ resume }: { resume: ResumeData }) {
             <DropdownMenuItem onSelect={() => downloadJSON(name, resume)}>
               <FileJson />
               <span className="flex flex-col">
-                Resume Studio file
+                Resume Lib file
                 <span className="text-xs text-muted-foreground">Design included, to import later</span>
               </span>
             </DropdownMenuItem>

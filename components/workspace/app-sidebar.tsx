@@ -103,7 +103,7 @@ export function AppSidebar() {
     });
 
   const exportAll = () => {
-    downloadJSON(`resume-studio-backup-${new Date().toLocaleDateString("en-CA")}`, store.exportBackup());
+    downloadJSON(`resume-lib-backup-${new Date().toLocaleDateString("en-CA")}`, store.exportBackup());
     toast.success(`Backed up ${resumes.length} resume${resumes.length === 1 ? "" : "s"}`);
   };
 
@@ -152,7 +152,7 @@ export function AppSidebar() {
           ) : (
             <BrandMark />
           )}
-          <span className="truncate font-semibold tracking-tight group-data-[collapsible=icon]:hidden">Resume Studio</span>
+          <span className="truncate font-semibold tracking-tight group-data-[collapsible=icon]:hidden">Resume Lib</span>
           <Button
             variant="ghost"
             size="icon-sm"

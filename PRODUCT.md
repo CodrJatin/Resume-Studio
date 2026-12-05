@@ -8,7 +8,7 @@ web
 Primarily students and new graduates writing their first or second resume, often for internships and entry-level roles. They are applying to many postings at once, are unsure what a strong resume looks like, and want something that looks professional without fighting a word processor or creating an account.
 
 ## Product Purpose
-Resume Studio is a resume editor where the page itself is the editor: click any line of the resume and type. It turns content into a polished, one-page PDF in any of nine templates, checks it the way a reviewer would, and keeps everything in the browser. Success is a student going from blank or sample content to a downloaded PDF they're confident sending, in one sitting.
+Resume Lib is a resume editor where the page itself is the editor: click any line of the resume and type. It turns content into a polished, one-page PDF in any of nine templates, checks it the way a reviewer would, and keeps everything in the browser. Success is a student going from blank or sample content to a downloaded PDF they're confident sending, in one sitting.
 
 ## Positioning
 Editing happens on the rendered page, not in a form beside a preview. The same content flows into nine templates instantly. Review findings are numbered on the page next to the lines they're about. Nothing leaves the browser: no account, no server, no tracking.
@@ -24,7 +24,7 @@ Used on a laptop while applying (a job board in another tab), sometimes on a pho
 - Storage is the browser's localStorage only. The app lives at /: it opens on Home (every resume), and /?r=<id> is a resume's editor. There is no landing page; features are shown on Home.
 
 ## Brand Commitments
-- Name: Resume Studio. Logo: the two stacked pages mark (components/workspace/brand-mark.tsx).
+- Name: Resume Lib (formerly Resume Studio; backups and PDFs keep their old internal ids so they still open). Logo: the two stacked pages mark (components/workspace/brand-mark.tsx).
 - Allowed claims: free to use; no account, no server, no tracking; nine templates. Link "Source on GitHub" (https://github.com/codrjatin/Resume-Studio) without calling it open source (no license chosen yet).
 
 ## Evidence on Hand
