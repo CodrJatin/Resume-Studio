@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Bold, Italic, Link2 } from "lucide-react";
 
 import { cn } from "@/lib/utils";
@@ -245,33 +245,9 @@ function Row({ left, right }: { left: React.ReactNode; right: React.ReactNode })
   );
 }
 
-const ANNOTATIONS = [
-  { id: "name", side: "right", title: "Nine templates", body: "Switch layouts whenever you like. Your words stay exactly as they are." },
-  {
-    id: "date",
-    side: "right",
-    title: "Every field is on the page",
-    body: "Titles, dates and places edit in place. There’s no form to hunt through.",
-  },
-  {
-    id: "demo",
-    side: "left",
-    title: "Click a line, type",
-    body: "Enter starts a new bullet. Bold and italic act on real words and never leave stray marks.",
-  },
-  {
-    id: "pin",
-    side: "left",
-    title: "Checks pinned to the line",
-    body: "“Responsible for” is a weak opener. Rewrite this bullet and the pin goes away.",
-  },
-] as const;
-
-type Geo = { pageL: number; pageR: number; pts: { id: string; side: "left" | "right"; x: number; y: number }[] };
-
 /**
- * The hero: a resume page you can edit, with notes in the margins on what
- * each part of the studio does. The fifth bullet types itself on arrival.
+ * The hero: a resume page you can edit, the way the studio works. The last
+ * Acme bullet types itself on arrival.
  */
 export function HeroPage() {
   const ids = useRef(100);
@@ -322,58 +298,13 @@ export function HeroPage() {
   }, []);
   const stopIntro = () => setTyped(null);
 
-  // Margin notes: measured from the page, so they follow it as it reflows.
-  const stage = useRef<HTMLDivElement>(null);
-  const page = useRef<HTMLElement>(null);
-  const [geo, setGeo] = useState<Geo | null>(null);
-  const measure = useCallback(() => {
-    const s = stage.current?.getBoundingClientRect();
-    const p = page.current?.getBoundingClientRect();
-    if (!s || !p || !page.current) return;
-    const pts = ANNOTATIONS.flatMap((a) => {
-      const el = page.current!.querySelector(`[data-anno="${a.id}"]`);
-      if (!el) return [];
-      const r = el.getBoundingClientRect();
-      return [{ id: a.id, side: a.side, x: (a.side === "left" ? r.left - 7 : r.right + 7) - s.left, y: r.top + r.height / 2 - s.top }];
-    });
-    setGeo({ pageL: p.left - s.left, pageR: p.right - s.left, pts });
-  }, []);
-  useEffect(() => {
-    const ro = new ResizeObserver(measure);
-    if (stage.current) ro.observe(stage.current);
-    if (page.current) ro.observe(page.current);
-    document.fonts?.ready.then(measure);
-    return () => ro.disconnect();
-  }, [measure]);
-  const introDone = typed === null;
-  useLayoutEffect(measure, [measure, f, acme, labs, introDone]);
-
-  // Lay out each side's notes top to bottom without overlapping.
-  const notes = (() => {
-    if (!geo) return [];
-    const out: { id: string; side: "left" | "right"; top: number; x: number; y: number; title: string; body: string }[] = [];
-    for (const side of ["left", "right"] as const) {
-      let floor = -Infinity;
-      for (const p of geo.pts.filter((q) => q.side === side).sort((a, b) => a.y - b.y)) {
-        const a = ANNOTATIONS.find((n) => n.id === p.id)!;
-        const top = Math.max(p.y - 8, floor);
-        floor = top + 96;
-        out.push({ ...p, top, title: a.title, body: a.body });
-      }
-    }
-    return out;
-  })();
-  const NOTE_W = 228;
-  const GAP = 44;
-
   const field = (k: keyof typeof f, label: string, className?: string, anno?: string) => (
     <Editable key={`${k}:${f[k]}`} value={f[k]} label={label} onCommit={set(k)} className={className} anno={anno} />
   );
 
   return (
-    <div ref={stage} className="relative">
+    <div className="relative">
       <article
-        ref={page}
         aria-label="A sample resume. Click any line to edit it."
         onPointerDown={stopIntro}
         onKeyDown={stopIntro}
@@ -407,48 +338,6 @@ export function HeroPage() {
         {field("skills", "Skills", "block")}
       </article>
 
-      {/* Margin notes, on screens with room for them */}
-      {geo && (
-        <div aria-hidden className="pointer-events-none absolute inset-0 hidden xl:block">
-          <svg className="absolute inset-0 size-full overflow-visible">
-            {notes.map((n) => {
-              const ty = n.top + 8;
-              const pts =
-                n.side === "left"
-                  ? [
-                      [geo.pageL - GAP + 10, ty],
-                      [geo.pageL - 18, ty],
-                      [n.x, n.y],
-                    ]
-                  : [
-                      [geo.pageR + GAP - 10, ty],
-                      [geo.pageR + 18, ty],
-                      [n.x, n.y],
-                    ];
-              return (
-                <g key={n.id}>
-                  <polyline points={pts.map((p) => p.join(",")).join(" ")} fill="none" stroke="#000" strokeWidth="1" />
-                  <circle cx={n.x} cy={n.y} r="2.75" fill="#000" />
-                </g>
-              );
-            })}
-          </svg>
-          {notes.map((n) => (
-            <div
-              key={n.id}
-              className={cn("absolute", n.side === "left" ? "text-right" : "text-left")}
-              style={{
-                top: n.top,
-                width: NOTE_W,
-                left: n.side === "left" ? geo.pageL - GAP - NOTE_W : geo.pageR + GAP,
-              }}
-            >
-              <div className="font-mono text-[11px] leading-4 tracking-[0.06em] text-black uppercase">{n.title}</div>
-              <p className="mt-1 text-[13.5px] leading-[1.45] text-[#666]">{n.body}</p>
-            </div>
-          ))}
-        </div>
-      )}
     </div>
   );
 }

@@ -223,35 +223,30 @@ export function Landing() {
       </header>
 
       <main id="main">
-        {/* Hero */}
-        <section className={`${wrap} pt-14 sm:pt-20 lg:pt-24`}>
-          <h1 className={`${display} text-[4.1rem] leading-[0.9] sm:text-[6.5rem] lg:text-[9.5rem] xl:text-[11rem]`}>
-            The page is
-            <br />
-            the editor.
-          </h1>
-          <div className="mt-8 grid gap-7 sm:mt-10 lg:grid-cols-12 lg:items-end lg:gap-12">
-            <p className="max-w-[34rem] text-[18px] leading-[1.6] text-[#555] lg:col-span-6">
-              A free resume builder for students and new grads. Click any line of your resume and type. Switch between nine templates, fix
-              what the checks point at, and download a PDF that’s ready to send.
+        {/* Hero: what it is on the left, the thing itself on the right */}
+        <section className={`${wrap} grid gap-10 pt-12 sm:pt-16 lg:grid-cols-12 lg:gap-12 lg:pt-20`}>
+          <div className="flex flex-col lg:sticky lg:top-28 lg:col-span-5 lg:self-start lg:pt-10">
+            <h1 className={`${display} text-[3rem] leading-[0.98] text-balance sm:text-[4rem] lg:text-[4.5rem]`}>
+              Edit your resume where it’s read.
+            </h1>
+            <p className="mt-6 max-w-[30rem] text-[18px] leading-[1.6] text-[#555]">
+              A free resume builder for students and new grads. Click any line on the page and type. What you see is the PDF you send.
             </p>
-            <div className="flex flex-col gap-4 lg:col-span-6 lg:items-end">
-              <div className="flex flex-wrap gap-3">
-                <Button href="/studio">Open the studio</Button>
-                <Button href="/studio?new=1" variant="line">
-                  Start a new resume
-                </Button>
-              </div>
-              <p className="text-[14px] text-[#777]">Free. No account. Saved in your browser.</p>
+            <div className="mt-8 flex flex-wrap gap-3">
+              <Button href="/studio">Open the studio</Button>
+              <Button href="/studio?new=1" variant="line">
+                Start a new resume
+              </Button>
             </div>
+            <p className="mt-4 text-[14px] text-[#777]">Free. No account. Saved in your browser.</p>
           </div>
-        </section>
 
-        <section aria-label="Try it: an editable resume" className="px-3 pt-12 sm:px-5 sm:pt-16">
-          <div className="mx-auto max-w-[1400px] rounded-[28px] bg-[#f2f2f2] px-3 py-10 sm:px-8 sm:py-16 lg:py-24">
-            <HeroPage />
+          <div className="lg:col-span-7">
+            <div className="rounded-[24px] bg-[#f2f2f2] px-3 py-8 sm:px-10 sm:py-12">
+              <HeroPage />
+            </div>
+            <p className="mt-3 text-[14px] text-[#777]">This page is editable. Click any line and type.</p>
           </div>
-          <p className={`${wrap} mt-4 text-[14px] text-[#777] xl:hidden`}>This page is editable. Click any line and type.</p>
         </section>
 
         {/* Editing */}
