@@ -13,6 +13,7 @@ import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { ResumeData, ResumeSection } from "@/lib/types";
 import { CardShell, SectionCard } from "./section-card";
 import { PersonalFields } from "./personal-fields";
+import { FocusedView } from "./focused-view";
 import { TEMPLATES, templateDef } from "@/lib/resume/design";
 
 interface ContentTabProps {
@@ -85,6 +86,8 @@ export function ContentTab({ resume, onChange }: ContentTabProps) {
     const to = resume.sections.findIndex((s) => s.id === over.id);
     setSections(arrayMove(resume.sections, from, to));
   };
+
+  if (ws.selection) return <FocusedView resume={resume} selection={ws.selection} onChange={onChange} photoNote={photoNote} photoMuted={!tpl.photo} />;
 
   return (
     <div

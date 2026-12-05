@@ -8,6 +8,26 @@ import { useResumeStore } from "@/lib/hooks/use-resume-store";
 export type EditorTab = "content" | "templates" | "design" | "review";
 export type MobileView = "edit" | "preview";
 export type ReviewView = "checks" | "job";
+export type CanvasMode = "edit" | "preview";
+
+/** What is selected on the page: a section, one entry in it, or a personal field. */
+export interface Selection {
+  section: string;
+  item?: string;
+  field?: string;
+}
+
+/** A piece of text being typed into on the page: an entry part ("title", "line:2") or a personal field. */
+export interface InlineTarget {
+  section: string;
+  item?: string;
+  part?: string;
+  field?: string;
+  /** Where to put the caret: "end" or a character offset. */
+  caret?: "end" | number;
+  /** For a bullet: its line in the raw description, needed while it's still blank and so not on the page. */
+  raw?: number;
+}
 
 export interface ConfirmOptions {
   title: string;
@@ -32,6 +52,14 @@ interface WorkspaceContextType {
   setReviewView: (view: ReviewView) => void;
   mobileView: MobileView;
   setMobileView: (view: MobileView) => void;
+  /** Edit shows the page's editing controls; Preview shows the page as it prints. */
+  canvasMode: CanvasMode;
+  setCanvasMode: (mode: CanvasMode) => void;
+  selection: Selection | null;
+  /** Select something on the page; the Content tab follows it. */
+  select: (sel: Selection | null) => void;
+  inline: InlineTarget | null;
+  setInline: (target: InlineTarget | null) => void;
 
   zoom: number;
   /** User-driven zoom: stops auto-fitting the page to the panel. */
@@ -90,6 +118,9 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const [tab, setTab] = useState<EditorTab>("content");
   const [reviewView, setReviewView] = useState<ReviewView>("checks");
   const [mobileView, setMobileView] = useState<MobileView>("edit");
+  const [canvasMode, setCanvasModeState] = useState<CanvasMode>("edit");
+  const [selection, setSelection] = useState<Selection | null>(null);
+  const [inline, setInline] = useState<InlineTarget | null>(null);
   const [zoom, setZoomState] = useState(1);
   const [fitNonce, setFitNonce] = useState(1);
   const [autoFit, setAutoFit] = useState(true);
@@ -114,6 +145,18 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
   const requestFit = useCallback(() => {
     setAutoFit(true);
     setFitNonce((n) => n + 1);
+  }, []);
+
+  const select = useCallback((sel: Selection | null) => {
+    setSelection(sel);
+    if (sel) setTab("content");
+  }, []);
+  const setCanvasMode = useCallback((mode: CanvasMode) => {
+    setCanvasModeState(mode);
+    if (mode === "preview") {
+      setSelection(null);
+      setInline(null);
+    }
   }, []);
 
   const jumpTo = useCallback((section: string, target?: string) => {
@@ -184,6 +227,12 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       setReviewView,
       mobileView,
       setMobileView,
+      canvasMode,
+      setCanvasMode,
+      selection,
+      select,
+      inline,
+      setInline,
       zoom,
       setZoom,
       applyFitZoom,
@@ -215,7 +264,7 @@ export function WorkspaceProvider({ children }: { children: React.ReactNode }) {
       isFitting,
       printResume,
     }),
-    [tab, reviewView, mobileView, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, shareOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
+    [tab, reviewView, mobileView, canvasMode, setCanvasMode, selection, select, inline, zoom, setZoom, applyFitZoom, autoFit, fitNonce, requestFit, lit, jump, jumpTo, commandOpen, profileOpen, addSectionOpen, historyOpen, shareOpen, confirm, pageCount, isDownloading, downloadPdf, fitToPage, isFitting, printResume]
   );
 
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

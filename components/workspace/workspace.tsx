@@ -20,6 +20,7 @@ import { AppSidebar } from "./app-sidebar";
 import { BrandMark } from "./brand-mark";
 import { CommandMenu } from "./command-menu";
 import { ConfirmDialog } from "./confirm-dialog";
+import { DocHeader } from "./doc-header";
 import { ProfileSheet } from "./profile-sheet";
 import { ShareDialog } from "./share-dialog";
 import { WorkspaceProvider, useWorkspace, type MobileView } from "./workspace-context";
@@ -141,20 +142,24 @@ function Studio() {
   else if (!resume) body = <EmptyState />;
   else if (wide)
     body = (
-      <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
-        <ResizablePanel defaultSize="44" minSize="30" maxSize="62" className="min-w-0">
-          <EditorPanel resume={resume} />
-        </ResizablePanel>
-        <ResizableHandle className="w-px bg-border transition-colors hover:bg-brand data-[separator=active]:bg-brand after:w-2" />
-        <ResizablePanel defaultSize="56" minSize="38" className="min-w-0">
-          <PreviewPanel resume={resume} />
-        </ResizablePanel>
-      </ResizablePanelGroup>
+      <div className="flex min-h-0 flex-1 flex-col">
+        <DocHeader resume={resume} />
+        <ResizablePanelGroup orientation="horizontal" className="min-h-0 flex-1">
+          <ResizablePanel defaultSize="62" minSize="40" className="min-w-0">
+            <PreviewPanel resume={resume} editable />
+          </ResizablePanel>
+          <ResizableHandle className="w-px bg-border transition-colors hover:bg-brand data-[separator=active]:bg-brand after:w-2" />
+          <ResizablePanel defaultSize="38" minSize="26" maxSize="52" className="min-w-0">
+            <EditorPanel resume={resume} />
+          </ResizablePanel>
+        </ResizablePanelGroup>
+      </div>
     );
   else
     body = (
       <div className="relative flex min-h-0 flex-1 flex-col">
-        {ws.mobileView === "edit" ? <EditorPanel resume={resume} /> : <PreviewPanel resume={resume} />}
+        <DocHeader resume={resume} />
+        {ws.mobileView === "edit" ? <EditorPanel resume={resume} /> : <PreviewPanel resume={resume} editable={false} />}
         <ToggleGroup
           type="single"
           value={ws.mobileView}

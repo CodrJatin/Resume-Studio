@@ -23,7 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useWorkspace, type ReviewView } from "@/components/workspace/workspace-context";
 import { useResumeStore } from "@/lib/hooks/use-resume-store";
 import { matchKeywords } from "@/lib/resume/keywords";
-import { reviewResume, scoreLabel, type Issue, type Severity } from "@/lib/resume/review";
+import { pinnedIssues, reviewResume, scoreLabel, type Issue, type Severity } from "@/lib/resume/review";
 import { newSection, sectionDef } from "@/lib/resume/sections";
 import type { ResumeData, TargetJob } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -96,6 +96,9 @@ function Checks({ resume, onChange }: { resume: ResumeData; onChange: (r: Resume
   const deferred = useDeferredValue(resume);
   const review = useMemo(() => reviewResume(deferred, ws.pageCount), [deferred, ws.pageCount]);
   const passed = review.checks.filter((c) => c.issues.length === 0);
+  // The same numbers as the markers on the page (wide screens, Edit mode).
+  const pins = useMemo(() => new Map(pinnedIssues(review).map((p) => [p.issue.id, p.n])), [review]);
+  const showPins = ws.canvasMode === "edit";
   const groups = (["fix", "improve", "tip"] as Severity[]).map((s) => ({ s, items: review.issues.filter((i) => i.severity === s) })).filter((g) => g.items.length);
 
   const summary = [
@@ -142,9 +145,10 @@ function Checks({ resume, onChange }: { resume: ResumeData; onChange: (r: Resume
             </h3>
             <ul className="flex flex-col divide-y overflow-hidden rounded-xl border bg-card">
               {items.map((issue) => (
-                <li key={issue.id}>
+                <li key={issue.id} data-issue={issue.id} className="transition-colors duration-300 data-[flash=true]:bg-amber-500/10">
                   <IssueRow
                     issue={issue}
+                    n={showPins ? pins.get(issue.id) : undefined}
                     onOpen={() => issue.section && ws.jumpTo(issue.section, issue.target)}
                     onFit={ws.fitToPage}
                     fitting={ws.isFitting}
@@ -180,12 +184,17 @@ function Checks({ resume, onChange }: { resume: ResumeData; onChange: (r: Resume
   );
 }
 
-function IssueRow({ issue, onOpen, onFit, fitting, onAdd }: { issue: Issue; onOpen: () => void; onFit: () => void; fitting: boolean; onAdd: () => void }) {
+function IssueRow({ issue, n, onOpen, onFit, fitting, onAdd }: { issue: Issue; n?: number; onOpen: () => void; onFit: () => void; fitting: boolean; onAdd: () => void }) {
   const meta = SEVERITY[issue.severity];
   const Icon = meta.icon;
   const body = (
     <>
-      <Icon className={cn("mt-0.5 size-4 shrink-0", meta.tone)} aria-hidden />
+      {n !== undefined ? (
+        <span className="mt-px hidden size-[18px] shrink-0 place-items-center rounded-full bg-amber-600 text-[10px] font-semibold text-white tabular-nums lg:grid" aria-label={`Marked ${n} on the page`}>
+          {n}
+        </span>
+      ) : null}
+      <Icon className={cn("mt-0.5 size-4 shrink-0", meta.tone, n !== undefined && "lg:hidden")} aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block text-[13px] leading-snug font-medium">{issue.title}</span>
         {issue.detail && <span className="mt-0.5 block text-[13px] leading-snug text-muted-foreground">{issue.detail}</span>}
