@@ -178,6 +178,17 @@ export function PageChrome({
   };
 
   const sel = editing ? selection : null;
+  // Whether a move in each direction would change what's on the page.
+  const canMove = (() => {
+    if (!sel || sel.section === "personal") return { up: false, down: false };
+    if (sel.item) {
+      const items = sectionOf(sel.section)?.items ?? [];
+      const i = items.findIndex((it) => it.id === sel.item);
+      return { up: items.slice(0, Math.max(i, 0)).some((it) => !it.hidden), down: i >= 0 && items.slice(i + 1).some((it) => !it.hidden) };
+    }
+    const i = resume.sections.findIndex((s) => s.id === sel.section);
+    return { up: resume.sections.slice(0, Math.max(i, 0)).some((s) => s.enabled), down: i >= 0 && resume.sections.slice(i + 1).some((s) => s.enabled) };
+  })();
   const activeSection = sel && sel.section !== "personal" ? sectionOf(sel.section) : undefined;
   const addLabel = activeSection
     ? (() => {
@@ -261,15 +272,15 @@ export function PageChrome({
               actions={
                 sel.item
                   ? [
-                      { label: "Move up", icon: ChevronUp, run: () => moveItem(sel, -1) },
-                      { label: "Move down", icon: ChevronDown, run: () => moveItem(sel, 1) },
+                      { label: "Move up", icon: ChevronUp, run: () => moveItem(sel, -1), disabled: !canMove.up && "Already first in its section" },
+                      { label: "Move down", icon: ChevronDown, run: () => moveItem(sel, 1), disabled: !canMove.down && "Already last in its section" },
                       { label: "Hide from the page", icon: EyeOff, run: () => hideItem(sel) },
                       { label: "Duplicate", icon: Copy, run: () => duplicateItem(sel) },
                       { label: "Delete", icon: Trash2, run: () => deleteItem(sel), danger: true },
                     ]
                   : [
-                      { label: "Move section up", icon: ChevronUp, run: () => moveSection(sel.section, -1) },
-                      { label: "Move section down", icon: ChevronDown, run: () => moveSection(sel.section, 1) },
+                      { label: "Move section up", icon: ChevronUp, run: () => moveSection(sel.section, -1), disabled: !canMove.up && "Already the first section" },
+                      { label: "Move section down", icon: ChevronDown, run: () => moveSection(sel.section, 1), disabled: !canMove.down && "Already the last section" },
                       { label: "Hide section", icon: EyeOff, run: () => hideSection(sel.section) },
                       { label: "Delete section", icon: Trash2, run: () => deleteSection(sel.section), danger: true },
                     ]
@@ -328,6 +339,8 @@ interface ToolAction {
   icon: React.ComponentType<{ className?: string }>;
   run: () => void;
   danger?: boolean;
+  /** Why it can't run right now; false or absent when it can. */
+  disabled?: string | false;
 }
 
 function SelectionToolbar({ box, stageW, label, actions }: { box: Box; stageW: number; label?: string; actions: ToolAction[] }) {
@@ -349,16 +362,18 @@ function SelectionToolbar({ box, stageW, label, actions }: { box: Box; stageW: n
             <button
               type="button"
               aria-label={a.label}
-              onClick={a.run}
+              aria-disabled={a.disabled ? true : undefined}
+              onClick={a.disabled ? undefined : a.run}
               className={cn(
                 "grid size-7 place-items-center rounded-md outline-none hover:bg-white/12 focus-visible:ring-2 focus-visible:ring-white/50 [&_svg]:size-4",
-                a.danger && "hover:bg-red-500/25 hover:text-red-200"
+                a.danger && "hover:bg-red-500/25 hover:text-red-200",
+                a.disabled && "cursor-default text-zinc-500 hover:bg-transparent"
               )}
             >
               <a.icon />
             </button>
           </TooltipTrigger>
-          <TooltipContent>{a.label}</TooltipContent>
+          <TooltipContent>{a.disabled || a.label}</TooltipContent>
         </Tooltip>
       ))}
     </div>
