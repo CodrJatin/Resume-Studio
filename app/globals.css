@@ -256,12 +256,9 @@
   }
 }
 
-/* Landing: the template pages drifting under the product video */
-@keyframes landing-drift {
-  to { transform: translateX(-50%); }
+/* Landing: the blinking caret in the hero's typing intro */
+@keyframes landing-blink {
+  50% { opacity: 0; }
 }
-.landing-drift { animation: landing-drift 90s linear infinite; }
-.landing ::selection { background: rgb(15 118 110 / 0.22); }
-@media (prefers-reduced-motion: reduce) {
-  .landing-drift { animation: none; }
-}
+.landing-caret { animation: landing-blink 1s steps(1) infinite; }
+.landing ::selection { background: rgb(0 0 0 / 0.14); }

@@ -25,11 +25,11 @@ Used on a laptop while applying (a job board in another tab), sometimes on a pho
 
 ## Brand Commitments
 - Name: Resume Studio. Logo: the two stacked pages mark (components/workspace/brand-mark.tsx).
+- Landing palette: black and white only (with greys). No accent colour, no video.
 - Allowed claims: free to use; no account, no server, no tracking; nine templates. Link "Source on GitHub" (https://github.com/codrjatin/Resume-Studio) without calling it open source (no license chosen yet).
 
 ## Evidence on Hand
 - The product itself and its fictional sample resume ("Alex Johnson").
-- A 20-second product video (public/brag.mp4, poster public/brag.jpg) captured from the real app. Music: Sascha Ende, ende.app (CC BY 4.0), credit required where the video is shown.
 - No testimonials, user counts, logos or press. Do not invent them.
 
 ## Product Principles

@@ -10,8 +10,6 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Resume Studio",
     description: "Edit your resume right on the page. Free, with no account.",
-    images: [{ url: "/brag.jpg", width: 1920, height: 1080 }],
-    videos: [{ url: "/brag.mp4", width: 1920, height: 1080 }],
   },
 };
 
